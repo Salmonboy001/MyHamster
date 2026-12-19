@@ -26,7 +26,7 @@ function blob(parent,x,y,z,sx,sz,op){const m=noRay(new T.Mesh(FX.blobG,op==null?
 
 /* wood shavings: thousands of tiny curls scattered over the floor */
 function fxShavings(g,bed){
- const[a,b]=BED_COL[bed]||BED_COL.def,n=quality()==='high'?1600:700,{w,d}=dims;
+ const[a,b]=BED_COL[bed]||BED_COL.def,n={high:1600,normal:700,low:380}[quality()],{w,d}=dims;
  const geo=new T.CylinderGeometry(.024,.024,.06,6,1,true,0,2.7);
  const m=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,side:T.DoubleSide});
  const im=noRay(new T.InstancedMesh(geo,m,n)),o=new T.Object3D(),c=new T.Color(),ca=new T.Color(a),cb=new T.Color(b),cw=new T.Color('#fffaf0');
@@ -67,7 +67,7 @@ void main(){vec3 s=texture2D(tSharp,vUv).rgb,b=texture2D(tBlur,vUv).rgb,gl=textu
  gl_FragColor=vec4(c,1.);}`;
 function fxRT(w,h){return new T.WebGLRenderTarget(w,h,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:false})}
 function fxSetup(){
- FX.q=quality();FX.on=false;
+ FX.q=quality();FX.on=false;if(FX.q==='low'){if(FX.rt){[FX.rt,FX.a,FX.b,FX.c,FX.d].forEach(t=>t.dispose());FX.rt=null}return}
  if(FX.rt){[FX.rt,FX.a,FX.b,FX.c,FX.d].forEach(t=>t.dispose())}
  if(!R.capabilities.isWebGL2||!T.WebGLMultisampleRenderTarget)return;
  const v=R.getDrawingBufferSize(new T.Vector2());FX.w=v.x;FX.h=v.y;
@@ -86,7 +86,8 @@ function fxBlur(src,tmp,dst,w,h,step){const u=FX.blurM.uniforms;u.tex.value=src.
 const fxV=T?new T.Vector3():null,fxS=T?new T.Vector2():null;
 function renderFrame(){
  fxTick();
- if(!FX.blobM||S.fx===false){R.render(sc,cam);return}
+ perfTick();
+ if(!FX.blobM||S.fx===false||FX.q==='low'&&FX.q===quality()){R.render(sc,cam);return}
  if(FX.q!==quality()||(FX.on&&(R.getDrawingBufferSize(fxS),fxS.x!==FX.w||fxS.y!==FX.h)))fxSetup();
  if(!FX.on){R.render(sc,cam);return}
  R.setRenderTarget(FX.rt);R.render(sc,cam);
@@ -103,3 +104,19 @@ function renderFrame(){
  u.thresh.value=night?.7:dim?.84:.9;u.bloom.value=night?1:dim?.35:.28;u.vig.value=night?.45:.3;
  fxPass(FX.finM,null);
 }
+
+/* ---------- phone smoothness: adaptive resolution and shadow throttling ---------- */
+const PERF={acc:0,n:0,t:0,scale:1,lastT:0,good:0,shF:0};
+function perfTick(){
+ const now=performance.now(),dt=now-(PERF.lastT||now);PERF.lastT=now;
+ // shadows: the room is static, only the hamster moves; on low quality refresh them every other frame
+ if(R.shadowMap){const low=quality()==='low';R.shadowMap.autoUpdate=!low;if(low&&(PERF.shF++&1)===0)R.shadowMap.needsUpdate=true}
+ if(document.hidden||dt<=0||dt>250)return;
+ PERF.acc+=dt;PERF.n++;PERF.t+=dt;if(PERF.t<1500)return;
+ const avg=PERF.acc/PERF.n;PERF.acc=PERF.n=PERF.t=0;
+ const cap=prCap(),min=Math.min(cap,.8);
+ if(avg>24&&PERF.scale*cap>min){PERF.scale=Math.max(min/cap,PERF.scale-.15);PERF.good=0;perfApply()}       // under ~40 fps: render fewer pixels
+ else if(avg<15){if(++PERF.good>=4&&PERF.scale<1){PERF.scale=Math.min(1,PERF.scale+.1);PERF.good=0;perfApply()}} // steady 60 fps for a while: sharpen again
+ else PERF.good=0}
+function perfApply(){const r=prCap()*PERF.scale;if(Math.abs(R.getPixelRatio()-r)>.01){R.setPixelRatio(r);if(typeof needFit!=='undefined')needFit=true}}
+function perfReset(){PERF.scale=1;PERF.good=0;PERF.acc=PERF.n=PERF.t=0}

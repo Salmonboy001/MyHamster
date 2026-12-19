@@ -2,12 +2,13 @@
 const T=window.THREE;
 const FY=.46;
 let R,sc,cam,PR,PS,PC;
-const SPH=T?new T.SphereGeometry(1,32,24):null;
+const LOWPOLY=(()=>{try{const q=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}').quality;if(q)return q==='low';return Math.min(innerWidth,innerHeight)<700&&matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<560}catch(e){return false}})();
+const SPH=T?new T.SphereGeometry(1,LOWPOLY?22:32,LOWPOLY?16:24):null,SPH_LO=T?new T.SphereGeometry(1,10,8):null;
 const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0},o||{}));
 function ctex(w,h,f,rep){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}t.anisotropy=8;return t}
 const sph=(m,sx,sy,sz)=>{const o=new T.Mesh(SPH,m);o.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);return o};
 const put=(p,o,x,y,z)=>{o.position.set(x||0,y||0,z||0);p.add(o);return o};
-const cyl=(rt,rb,h,m,open)=>new T.Mesh(new T.CylinderGeometry(rt,rb,h,28,1,!!open),m);
+const cyl=(rt,rb,h,m,open)=>new T.Mesh(new T.CylinderGeometry(rt,rb,h,LOWPOLY?18:28,1,!!open),m);
 const box=(w,h,d,m)=>new T.Mesh(new T.BoxGeometry(w,h,d),m);
 const shade=o=>{o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true}});return o};
 const tag=(o,t,id)=>{o.traverse(m=>{m.userData.tap=t;m.userData.id=id});return o};
@@ -25,7 +26,7 @@ function initScene(){
  if(!T)return false;
  try{R=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true})}catch(e){return false}
  if(!R.getContext())return false;
- R.setPixelRatio(Math.min(devicePixelRatio||1,quality()==='high'?2:1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+ R.setPixelRatio(prCap());R.shadowMap.enabled=true;R.shadowMap.type=quality()==='low'?T.PCFShadowMap:T.PCFSoftShadowMap;
  sc=new T.Scene();sc.background=new T.Color('#f6e6bc');cam=new T.PerspectiveCamera(30,1,.1,120);
  Object.assign(M,{cream:mat('#fff7ea',{roughness:.55}),coral:mat('#e2624f',{roughness:.55}),red:mat('#d8473a',{roughness:.45}),white:mat('#ffffff',{roughness:.35}),
   fence:mat('#fffaf2',{roughness:.4}),wood:mat('#b07a45',{roughness:.6}),terra:mat('#d9775c',{roughness:.7}),leaf:mat('#6aa84f',{roughness:.7}),
@@ -40,7 +41,7 @@ function initScene(){
 }
 function buildLights(){
  W.hemi=new T.HemisphereLight('#fff6e8','#b98a5a',.8);sc.add(W.hemi);
- const s=W.sun=new T.DirectionalLight('#fff1dc',.8);s.position.set(3.5,9,6);s.castShadow=true;const sm=quality()==='high'?2048:1024;s.shadow.mapSize.set(sm,sm);
+ const s=W.sun=new T.DirectionalLight('#fff1dc',.8);s.position.set(3.5,9,6);s.castShadow=true;const sm={high:2048,normal:1024,low:768}[quality()];s.shadow.mapSize.set(sm,sm);
  Object.assign(s.shadow.camera,{left:-8,right:8,top:7,bottom:-7,near:1,far:30});s.shadow.bias=-.0006;sc.add(s);
  W.amb=new T.AmbientLight('#ffffff',.18);sc.add(W.amb);
  W.lampL=new T.PointLight('#ffbf6a',0,7,2);sc.add(W.lampL);
@@ -122,7 +123,7 @@ const bedTex={};
 function bedMat(k){if(!bedTex[k]){const[a,b]=BED_COL[k]||BED_COL.def;bedTex[k]=mat('#fff',{roughness:1,map:ctex(256,256,(c,w,h)=>{c.fillStyle=a;c.fillRect(0,0,w,h);for(let i=0;i<140;i++){c.save();c.translate(Math.random()*w,Math.random()*h);c.rotate(Math.random()*3);c.fillStyle=i%3?b:'rgba(255,255,255,.7)';c.beginPath();c.ellipse(0,0,rnd(4,9),rnd(2,4),0,0,7);c.fill();c.restore()}},[.7,.7])})}return bedTex[k]}
 let cageKey='';
 function buildCage(lvl,bed){
- if(W.cage){sc.remove(W.cage);W.cage.traverse(o=>{if(o.geometry&&o.geometry!==SPH)o.geometry.dispose()})}
+ if(W.cage){sc.remove(W.cage);W.cage.traverse(o=>{if(o.geometry&&o.geometry!==SPH&&o.geometry!==SPH_LO)o.geometry.dispose()})}
  const[w,d]=CAGE_DIMS[lvl];dims={w,d,lvl};
  W.flies=[];W.lanL=null;W.pin=null;W.spin=null;W.ballMesh=null;W.starM=null;W.lanM=null;W.moonL=null;W.moonM=null;W.mhM=null;W.swing=null;W.swingSeat=null;
  const g=W.cage=new T.Group();
@@ -130,7 +131,7 @@ function buildCage(lvl,bed){
  g.add(shade(tube(ring(w+1.22,d+1.12,.95,.42,100),.07,M.cream)));
  const bm=slab(w+.75,d+.65,.75,.01,[bedMat(bed),M.cream],.03);bm.position.y=FY-.04;bm.receiveShadow=true;g.add(bm);W.floor=bm;
  const fw=mat('#ffffff',{roughness:.6}),yl=mat('#f3c246'),fz=(d+1)/2+.095;
- {const xs=[];for(let x=-(w/2)+.2;x<=w/2-.19;x+=.8)xs.push(x);const pe=new T.InstancedMesh(SPH,fw,xs.length*5),ce=new T.InstancedMesh(SPH,yl,xs.length),o=new T.Object3D();
+ {const xs=[];for(let x=-(w/2)+.2;x<=w/2-.19;x+=.8)xs.push(x);const pe=new T.InstancedMesh(SPH_LO,fw,xs.length*5),ce=new T.InstancedMesh(SPH_LO,yl,xs.length),o=new T.Object3D();
   xs.forEach((x,k)=>{for(let i=0;i<5;i++){const a=i*1.2566;o.position.set(x+Math.cos(a)*.055,.24+Math.sin(a)*.055,fz);o.scale.set(.045,.045,.02);o.updateMatrix();pe.setMatrixAt(k*5+i,o.matrix)}o.position.set(x,.24,fz+.012);o.scale.set(.03,.03,.02);o.updateMatrix();ce.setMatrixAt(k,o.matrix)});g.add(pe,ce)}
  const fence=new T.Group(),fp=ring(w+.85,d+.75,.8,0,Math.round((w+d)*10));
  {const im=new T.InstancedMesh(new T.CylinderGeometry(.02,.02,.72,10),M.fence,fp.length),o=new T.Object3D();fp.forEach((p,i)=>{o.position.set(p.x,FY+.36,p.z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});fence.add(im)}
@@ -207,7 +208,10 @@ function syncCage(p){
 }
 /* ---------- hamster ---------- */
 /* ---------- quality ---------- */
-function quality(){const q=S&&S.quality;if(q==='high'||q==='normal')return q;return(innerWidth<700||(navigator.hardwareConcurrency||4)<=4)?'normal':'high'}
+function isPhone(){return Math.min(innerWidth,innerHeight)<700&&matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<560}
+function quality(){const q=S&&S.quality;if(q==='high'||q==='normal'||q==='low')return q;return isPhone()?'low':(innerWidth<700||(navigator.hardwareConcurrency||4)<=4)?'normal':'high'}
+const PR_CAP={high:2,normal:1.5,low:1.25};
+function prCap(){return Math.min(devicePixelRatio||1,PR_CAP[quality()])}
 /* ---------- hamster: round toy-style mochi ---------- */
 const HB={rx:.44,ry:.44,rz:.41,cy:.29};
 /* squishy mochi shape: wide soft bottom, flat base, plump cheeks */
@@ -241,11 +245,11 @@ function makeHam(sp,col){
  const S0=SPECIES[sp]||SPECIES.euro,pal=S0.cols[col]||Object.values(S0.cols)[0],{cy}=HB;
  const soft=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.58,emissive:c,emissiveIntensity:.07},o||{}));
  const g=new T.Group(),up=put(g,new T.Group(),0,cy,0),bd=put(up,new T.Group(),0,-cy,0),fc=put(bd,new T.Group(),0,cy,0);
- const bodyM=new T.MeshPhysicalMaterial({color:'#fff',map:hamTex(pal),roughness:.66,sheen:new T.Color('#ffe2cc')}),creamM=soft(pal.belly),faceM=soft(pal.face||pal.belly),pinkM=soft('#f6aaa2',{roughness:.45});
+ const lowQ=quality()==='low',bodyM=lowQ?new T.MeshStandardMaterial({color:'#fff',map:hamTex(pal),roughness:.72}):new T.MeshPhysicalMaterial({color:'#fff',map:hamTex(pal),roughness:.66,sheen:new T.Color('#ffe2cc')}),creamM=soft(pal.belly),faceM=soft(pal.face||pal.belly),pinkM=soft('#f6aaa2',{roughness:.45});
  const body=put(bd,new T.Mesh(hamGeo(),bodyM),0,cy,0);body.scale.set(HB.rx,HB.ry,HB.rz);
  const muz=onBody(put(fc,sph(faceM,.12,.085,.06)),0,-.055,-.025);           // little snout
  // big glossy eyes
- const eyeM=new T.MeshPhysicalMaterial({color:'#1b120d',roughness:.15,clearcoat:1,clearcoatRoughness:.05}),irisM=new T.MeshBasicMaterial({color:'#4a2c1a'}),wh=new T.MeshBasicMaterial({color:'#fff'});
+ const eyeM=lowQ?new T.MeshStandardMaterial({color:'#1b120d',roughness:.12}):new T.MeshPhysicalMaterial({color:'#1b120d',roughness:.15,clearcoat:1,clearcoatRoughness:.05}),irisM=new T.MeshBasicMaterial({color:'#4a2c1a'}),wh=new T.MeshBasicMaterial({color:'#fff'});
  const eyeAt=s=>onBody(put(fc,new T.Group()),s*.155,.045,.0);
  const eyes=[-1,1].map(s=>{const e=eyeAt(s);put(e,sph(eyeM,.068,.078,.03));put(e,sph(irisM,.04,.03,.01),0,-.032,.018).visible=true;put(e,sph(wh,.026,.028,.01),s*.012+.016,.026,.027);put(e,sph(wh,.011),-s*.01-.018,-.024,.028);return e});
  const lineM=new T.MeshBasicMaterial({color:'#2a1a12'}),arcG=new T.TorusGeometry(.05,.011,6,18,Math.PI);
