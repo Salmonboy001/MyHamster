@@ -8,7 +8,7 @@ async function cloudPush(force){
  CLOUD.busy=true;try{await CLOUD.ref.set({json,last:S.last,v:2});CLOUD.sent=json;setCloud('cloud');if(typeof pushProfile==='function')pushProfile();return true}
  catch(e){setCloud('denied');return false}finally{CLOUD.busy=false}}
 function applyState(o,msg){
- if(VISIT)leaveVisit();if(MG)mgQuit();cart=new Set();foodQ={};closeModal();$('away').hidden=true;if(arrangeOn)endArrange();$('snackTray').hidden=true;
+ if(VISIT)leaveVisit();if(MG)mgQuit();if(PHOTO)exitPhoto();cart=new Set();foodQ={};closeModal();$('away').hidden=true;if(arrangeOn)endArrange();$('snackTray').hidden=true;
  S=Object.assign(freshState(),o);catchUp();
  if(!cur()){const i=S.pets.findIndex(q=>!q.gone);if(i>=0)S.cur=i}
  if(cur())switchPet(S.cur);else if(!goneCheck())adoptCard('euro','lucky',false);

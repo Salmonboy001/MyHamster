@@ -5,7 +5,7 @@ const MG_INFO={
  cups:{t:'หาขนมใต้ถ้วย',d:'จำให้ดีว่าขนมอยู่ใต้ถ้วยไหน แล้วแตะถ้วยนั้นหลังสลับเสร็จ',ic:'🥤'}};
 function mgPlaysLeft(p){return Math.max(0,MG_PLAYS-(today(p).mgPlays||0))}
 function gamesPanel(){const p=cur();if(!p)return;const best=S.mgBest||{},left=mgPlaysLeft(p);
- openModal(`<h2>มินิเกมกับ${esc(p.name)}</h2><p class="cen sub">${left?`วันนี้ได้เหรียญอีก ${left} รอบ · เล่นเพื่อสนุกได้ไม่จำกัด`:'วันนี้ได้เหรียญครบแล้ว ยังเล่นเพื่อสนุกได้'}</p>
+ openModal(`<h2>มินิเกมกับ${esc(p.name)}</h2><p class="cen sub">${left?`วันนี้ได้เหรียญอีก ${left} รอบ (นับตั้งแต่เริ่มเล่น) · เล่นเพื่อสนุกได้ไม่จำกัด`:'วันนี้ได้เหรียญครบแล้ว ยังเล่นเพื่อสนุกได้'}</p>
  <div class="list">${Object.entries(MG_INFO).map(([k,g])=>`<button class="mrow" data-g="${k}"><b>${g.ic} ${g.t}</b><small>${g.d}${best[k]?` · สถิติ ${best[k]}`:''}</small><span>›</span></button>`).join('')}</div>
  <div class="cen"><button class="btn ghost" data-close>ปิด</button></div>`);
  MB.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{closeModal();mgStart(b.dataset.g)})}
@@ -23,8 +23,9 @@ function mgHud(){if(!MG)return;const g=MG_INFO[MG.kind];$('mgTitle').textContent
  $('mgInfo').textContent=MG.kind==='catch'?`⏱ ${Math.max(0,Math.ceil(MG.time))}  ·  ได้ ${MG.score}`:`รอบ ${Math.min(MG.round,5)}/5  ·  ถูก ${MG.score}`}
 function mgStart(kind){const p=cur();if(!p||MG||VISIT)return;
  if(p.sulk===1){say('งอนอยู่ ไม่เล่นด้วยหรอก!',2.5);toast('ง้อน้องให้หายงอนก่อนนะ');return}
- if(p.gone)return;
- MG={kind,p,score:0,t:0,objs:[],cam:{...CAM},phase:'intro',pt:0};
+ if(p.gone)return;if(PHOTO)exitPhoto();
+ const d0=today(p),rw=(d0.mgPlays||0)<MG_PLAYS;d0.mgPlays=(d0.mgPlays||0)+1;save(); // a round counts as soon as it starts, so quitting can't re-roll a rewarded play
+ MG={kind,p,score:0,t:0,objs:[],cam:{...CAM},phase:'intro',pt:0,rewarded:rw};
  const tall=innerWidth/innerHeight<.8;Object.assign(CAM,{yaw:0,pitch:kind==='catch'?(tall?.3:.42):(tall?.5:.7),zoom:kind==='catch'?(tall?.78:.95):(tall?.75:.85)});needFit=true;
  document.body.classList.add('playing');$('mgBar').hidden=false;
  ham.puff=0;ham.stand=0;ham.sayT=0;
@@ -33,10 +34,11 @@ function mgClear(){if(!MG)return;MG.objs.forEach(o=>o.parent&&o.parent.remove(o)
 function mgQuit(){if(!MG)return;mgClear();Object.assign(CAM,MG.cam);needFit=true;MG=null;document.body.classList.remove('playing');$('mgBar').hidden=true;$('mgBig').hidden=true;
  Object.assign(ham,{st:'idle',tm:1.2,act:null});ui()}
 function mgFinish(){const m=MG,p=m.p,d=today(p),score=m.score,kind=m.kind;
- const rewarded=(d.mgPlays||0)<MG_PLAYS,coins=rewarded?(kind==='catch'?Math.min(15,Math.floor(score/4)):score*3+(score>=5?3:0)):0;
- d.mgPlays=(d.mgPlays||0)+1;S.mgBest=S.mgBest||{};const nb=score>(S.mgBest[kind]||0);if(nb)S.mgBest[kind]=score;
+ const rewarded=!!m.rewarded,coins=rewarded?(kind==='catch'?Math.min(15,Math.floor(score/4)):score*3+(score>=5?3:0)):0;
+ S.mgBest=S.mgBest||{};const nb=score>(S.mgBest[kind]||0);if(nb)S.mgBest[kind]=score;
  p.s.fun=clamp(p.s.fun+18,0,100);if(score>0)addXp(p,kind==='catch'?Math.min(3,1+score/20):Math.min(3,1+score/3));
  if(coins>0)earn(coins,hamPos().add(new T.Vector3(0,1.1,0)),'เกม');
+ if(typeof questHit==='function'){questHit('mg');if(kind==='catch')questHit('catch30',score,true);else questHit('cups3',score,true)}
  mgQuit();save();ui();chime();
  const g=MG_INFO[kind],unit=kind==='catch'?'คะแนน':'รอบ';
  openModal(`<h2>${g.ic} ${g.t}</h2><p class="cen" style="font-size:42px;font-weight:700;margin:6px 0">${score} <small style="font-size:18px">${unit}</small></p>
@@ -71,7 +73,7 @@ function catchTick(dt){const m=MG;
  mgHud()}
 const h0=()=>1.4*(W.ham?W.ham.size:1);
 function catchGot(it){const m=MG,pos=hamPos().add(new T.Vector3(0,1,0));
- if(it.k==='rock'){m.score=Math.max(0,m.score-3);m.stun=.8;beep(180,.15,'square');say(pick(['โอ๊ย!','ก้อนหินนี่นา!','ไม่อร่อยเลย']),1.2);fx('txt',pos,{t:'-3'});return}
+ if(it.k==='rock'){m.score=Math.max(0,m.score-3);m.stun=.8;SFX.thud();say(pick(['โอ๊ย!','ก้อนหินนี่นา!','ไม่อร่อยเลย']),1.2);fx('txt',pos,{t:'-3'});return}
  const v=it.k==='gold'?5:it.k==='berry'?3:1;m.score+=v;ham.puff=Math.min(1,ham.puff+.08*v);
  beep(it.k==='gold'?1050:700+Math.random()*160,.06,'triangle');fx('txt',pos,{t:'+'+v});
  if(it.k!=='seed'){fx('heart',pos,{n:it.k==='gold'?3:2});say(it.k==='gold'?pick(['เมล็ดทอง!','ว้าว วิบวับ!']):pick(['สตรอว์เบอร์รี!','หวานจัง~']),1.2)}}

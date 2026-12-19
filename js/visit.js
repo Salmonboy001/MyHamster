@@ -46,7 +46,7 @@ function enterVisit(f,petId,name){
  const p=newPet(String(fp.name||'น้อง').slice(0,14),sp,col);
  Object.assign(p,{id:'v_'+String(f.uid).slice(0,16)+'_'+String(fp.id).slice(0,12),xp:Math.max(0,+fp.xp||0),visit:true,bowl:100,water:100,poops:[],floorCoins:0,
   s:{hunger:88,thirst:88,fun:70,clean:96},cage:{lvl:clamp((fp.cage&&fp.cage.lvl)|0,0,2),bed:fp.cage&&BED_COL[fp.cage.bed]?fp.cage.bed:'def',items:cleanItems(fp.cage&&fp.cage.items)},wear:wearOf({wear:fp.wear&&typeof fp.wear==='object'?fp.wear:{}})});
- closeModal();if(arrangeOn)endArrange();$('snackTray').hidden=true;
+ closeModal();if(arrangeOn)endArrange();if(PHOTO)exitPhoto();$('snackTray').hidden=true;
  VISIT={uid:f.uid,name,p,room:{sun:!!(f.room&&f.room.sun),lamp:!!(f.room&&f.room.lamp)},pats:0};
  FR.out={pets:0,gifts:[]};FR.doc='visits/'+CLOUD.uid+'_'+f.uid+'_'+Date.now().toString(36);FR.writeT=0;
  document.body.classList.add('visiting');$('visitBar').hidden=false;$('vbName').textContent='บ้านของ'+name;
@@ -63,7 +63,7 @@ async function flushVisit(){if(!FR.out||!VISIT||(!FR.out.pets&&!FR.out.gifts.len
 function visitPet(){
  const p=VISIT.p,now=performance.now()/1000;if(ham.st==='sleep'){setSt('idle',1);say('งือ... ใครมาน่ะ',2.5);return}
  ham.petLog=ham.petLog.filter(t=>now-t<8);ham.petLog.push(now);if(ham.petLog.length>8){say('พอก่อนน้า~');wander();return}
- fx('heart',hamPos().add(new T.Vector3(0,.95,0)),{n:2});ham.stand=.9;beep(700+Math.random()*200,.07,'triangle');say(pick(LINES.pet),1.6);VISIT.pats++;
+ fx('heart',hamPos().add(new T.Vector3(0,.95,0)),{n:2});ham.stand=.9;SFX.squeak();say(pick(LINES.pet),1.6);VISIT.pats++;
  if(FR.out.pets+(FR.out.sent|0)<20){FR.out.pets++;queueVisit()}
  const vd=visitDay();if(!vd.uids.includes(VISIT.uid)){vd.uids.push(VISIT.uid);if(vd.uids.length<=3)earn(5,hamPos().add(new T.Vector3(0,1.1,0)),'ไปเยี่ยมบ้านเพื่อน');save()}
  if(ham.st==='walk')setSt('idle',1.2)}
