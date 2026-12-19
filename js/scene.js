@@ -31,7 +31,7 @@ function initScene(){
   fence:mat('#fffaf2',{roughness:.4}),wood:mat('#b07a45',{roughness:.6}),terra:mat('#d9775c',{roughness:.7}),leaf:mat('#6aa84f',{roughness:.7}),
   yellow:mat('#f5c330',{roughness:.6}),brown:mat('#6a3d1d'),pink:mat('#f6b4aa',{roughness:.8}),gold:mat('#f3b93a',{emissive:'#f0a020',emissiveIntensity:.3,roughness:.3,metalness:.3}),
   glow:mat('#fff2b0',{emissive:'#ffd24a',emissiveIntensity:.2}),kraft:mat('#c99a62',{roughness:.9}),tape:mat('#e8d2a8',{roughness:.7})});
- buildLights();buildRoom();buildTableThings();
+ buildLights();fxInit();buildRoom();buildTableThings();
  // portrait renderer
  try{const c=document.createElement('canvas');c.width=c.height=160;PR=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true,preserveDrawingBuffer:true});PR.setSize(160,160,false);
   PS=new T.Scene();PS.add(new T.HemisphereLight('#fff6e8','#c9a27a',.75));const d=new T.DirectionalLight('#ffffff',.6);d.position.set(2,3,4);PS.add(d);
@@ -48,7 +48,7 @@ function buildLights(){
 function buildRoom(){
  const wood=ctex(512,512,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?'#c48446':'#cf9152';c.fillRect(0,i*64,w,64);c.fillStyle='rgba(110,60,25,.28)';c.fillRect(0,i*64,w,2);c.strokeStyle='rgba(110,60,25,.12)';for(let k=0;k<6;k++){const y=i*64+8+k*9;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.3,y+5,w*.6,y-5,w,y+2);c.stroke()}}},[5,4]);
  const table=new T.Mesh(new T.PlaneGeometry(50,34),mat('#fff',{map:wood,roughness:.55}));table.rotation.x=-Math.PI/2;table.receiveShadow=true;sc.add(table);
- const rugT=ctex(128,128,(c,w,h)=>{c.fillStyle='#fff4e8';c.fillRect(0,0,w,h);c.fillStyle='rgba(236,128,86,.42)';c.fillRect(0,0,w/2,h);c.fillRect(0,0,w,h/2);c.fillStyle='rgba(236,128,86,.3)';c.fillRect(0,0,w/2,h/2)},[12,6]);
+ const rugT=ctex(128,128,(c,w,h)=>{c.fillStyle='#fff4e8';c.fillRect(0,0,w,h);c.fillStyle='rgba(236,128,86,.42)';c.fillRect(0,0,w/2,h);c.fillRect(0,0,w,h/2);c.fillStyle='rgba(236,128,86,.3)';c.fillRect(0,0,w/2,h/2);for(let i=0;i<w;i+=2){c.fillStyle=`rgba(120,70,40,${i%4?.05:.09})`;c.fillRect(i,0,1,h);c.fillRect(0,i,w,1)}},[12,6]);
  W.rug=new T.Mesh(new T.PlaneGeometry(13,6.6),mat('#fff',{map:rugT,roughness:1}));W.rug.rotation.x=-Math.PI/2;W.rug.position.set(0,.012,.4);W.rug.receiveShadow=true;sc.add(W.rug);
  const paper=ctex(128,128,(c,w,h)=>{c.fillStyle='#f6e6bc';c.fillRect(0,0,w,h);const fl=(x,y)=>{c.fillStyle='#efcf92';for(let i=0;i<5;i++){const a=i*1.2566;c.beginPath();c.arc(x+Math.cos(a)*5,y+Math.sin(a)*5,3.6,0,7);c.fill()}c.fillStyle='#f2a56a';c.beginPath();c.arc(x,y,2.6,0,7);c.fill()};fl(32,32);fl(96,96)},[20,6]);
  const wall=new T.Mesh(new T.PlaneGeometry(50,14),mat('#fff',{map:paper,roughness:1}));wall.position.set(0,7,-3.4);wall.receiveShadow=true;sc.add(wall);
@@ -62,7 +62,7 @@ function buildRoom(){
  pot(-1.15,1,g=>{for(let i=0;i<7;i++){const l=sph(M.leaf,.06,.18,.04);l.position.set(Math.cos(i)*.08,.38,Math.sin(i)*.06);l.rotation.z=(i-3)*.28;g.add(l)}});
  pot(.35,.85,g=>{put(g,sph(mat('#5f9a52'),.1,.2,.1),0,.36,0);put(g,sph(mat('#f28a9a'),.04),0,.56,0)});
  pot(1.25,.9,g=>{for(let i=0;i<5;i++)put(g,sph(M.leaf,.09),Math.cos(i*1.25)*.08,.3+(i%2)*.06,Math.sin(i*1.25)*.06)});
- const curt=mat('#ea7c62',{roughness:.9});
+ const curt=mat('#fff',{roughness:.95,map:ctex(64,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'#d8644c');g.addColorStop(.5,'#f08a6e');g.addColorStop(1,'#d8644c');c.fillStyle=g;c.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){c.fillStyle=`rgba(255,255,255,${y%4?.04:.08})`;c.fillRect(0,y,w,1)}for(let x=0;x<w;x+=2){c.fillStyle='rgba(90,30,20,.05)';c.fillRect(x,0,1,h)}})});
  for(const sd of[-1,1]){for(let i=0;i<5;i++)shade(put(sc,cyl(.14,.16,2.9,curt),sd*(2.18+i*.2),1.8,WZ+.16+(i%2)*.04));
   const tie=new T.Mesh(new T.TorusGeometry(.5,.05,8,24),M.cream);tie.rotation.x=Math.PI/2;tie.scale.set(1,.5,1);put(sc,tie,sd*2.55,1.45,WZ+.2)}
  const lp=[];for(let i=0;i<=20;i++){const t=i/20;lp.push(new T.Vector3(-2.7+5.4*t,3.1-Math.sin(t*Math.PI)*.45,WZ+.1))}
@@ -71,7 +71,7 @@ function buildRoom(){
  for(let i=1;i<20;i+=2)put(sc,sph(W.bulb,.05,.065,.05),lp[i].x,lp[i].y-.08,lp[i].z+.02);
  // books & mug always on the table
  [['#5aa0b8',1.1],['#ea7c62',1],['#f0c048',1.05]].forEach(([c,w],i)=>{const b=put(sc,box(w,.16,.75,mat(c,{roughness:.7})),-5.6,.08+i*.165,-1.6);b.rotation.y=(i-1)*.12;shade(b)});
- const mug=new T.Group();put(mug,cyl(.26,.24,.55,mat('#fffaf0',{roughness:.4})),0,.27,0);put(mug,new T.Mesh(new T.TorusGeometry(.14,.04,8,20),mat('#fffaf0')),.28,.3,0);put(mug,sph(mat('#e8862e'),.07,.07,.02),0,.3,.25);
+ const mug=new T.Group();const mugM=glossy('#fffaf0');put(mug,cyl(.26,.24,.55,mugM),0,.27,0);put(mug,new T.Mesh(new T.TorusGeometry(.14,.04,8,20),mugM),.28,.3,0);put(mug,sph(mat('#e8862e'),.07,.07,.02),0,.3,.25);
  put(sc,shade(mug),5.6,0,-1.6);
 }
 function paintWindow(ph){
@@ -91,7 +91,7 @@ function hourPhase(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;if(h>=6
 const isDark=()=>phase==='night'||phase==='dusk';
 function setPhase(ph){phase=ph;paintWindow(ph);const n=ph==='night',d=ph==='dusk'||ph==='dawn';
  W.hemi.intensity=n?.42:d?.55:.52;W.hemi.color.set(n?'#b8c0ff':d?'#ffd8b8':'#fff6e8');W.sun.intensity=n?.25:d?.55:.68;W.sun.color.set(n?'#a8b4ff':d?'#ffc890':'#fff1dc');
- W.amb.intensity=n?.12:.08;W.bulb.emissiveIntensity=n||d?1.1:.2;sc.background.set(n?'#5b5470':'#f6e6bc')}
+ W.amb.intensity=n?.12:.08;if(W.rim){W.rim.intensity=n?.12:d?.3:.3;W.rim.color.set(n?'#9aa8ff':d?'#ffc08a':'#ffe6c0')}W.bulb.emissiveIntensity=n||d?1.1:.2;sc.background.set(n?'#5b5470':'#f6e6bc')}
 
 /* table things: gift box, parcels, room decor */
 function buildTableThings(){
@@ -130,19 +130,21 @@ function buildCage(lvl,bed){
  g.add(shade(tube(ring(w+1.22,d+1.12,.95,.42,100),.07,M.cream)));
  const bm=slab(w+.75,d+.65,.75,.01,[bedMat(bed),M.cream],.03);bm.position.y=FY-.04;bm.receiveShadow=true;g.add(bm);W.floor=bm;
  const fw=mat('#ffffff',{roughness:.6}),yl=mat('#f3c246'),fz=(d+1)/2+.095;
- for(let x=-(w/2)+.2;x<=w/2-.19;x+=.8){for(let i=0;i<5;i++){const a=i*1.2566;put(g,sph(fw,.045,.045,.02),x+Math.cos(a)*.055,.24+Math.sin(a)*.055,fz)}put(g,sph(yl,.03,.03,.02),x,.24,fz+.012)}
+ {const xs=[];for(let x=-(w/2)+.2;x<=w/2-.19;x+=.8)xs.push(x);const pe=new T.InstancedMesh(SPH,fw,xs.length*5),ce=new T.InstancedMesh(SPH,yl,xs.length),o=new T.Object3D();
+  xs.forEach((x,k)=>{for(let i=0;i<5;i++){const a=i*1.2566;o.position.set(x+Math.cos(a)*.055,.24+Math.sin(a)*.055,fz);o.scale.set(.045,.045,.02);o.updateMatrix();pe.setMatrixAt(k*5+i,o.matrix)}o.position.set(x,.24,fz+.012);o.scale.set(.03,.03,.02);o.updateMatrix();ce.setMatrixAt(k,o.matrix)});g.add(pe,ce)}
  const fence=new T.Group(),fp=ring(w+.85,d+.75,.8,0,Math.round((w+d)*10));
- fp.forEach(p=>put(fence,cyl(.02,.02,.72,M.fence),p.x,FY+.36,p.z));
+ {const im=new T.InstancedMesh(new T.CylinderGeometry(.02,.02,.72,10),M.fence,fp.length),o=new T.Object3D();fp.forEach((p,i)=>{o.position.set(p.x,FY+.36,p.z);o.updateMatrix();im.setMatrixAt(i,o.matrix)});fence.add(im)}
  fence.add(tube(fp.map(p=>new T.Vector3(p.x,FY+.72,p.z)),.035,M.fence));fence.add(tube(fp.map(p=>new T.Vector3(p.x,FY+.03,p.z)),.03,M.fence));
  fp.forEach((p,i)=>{if(i%9===0)put(fence,sph(M.red,.065),p.x,FY+.74,p.z)});g.add(shade(fence));
  // bowl (fixed)
- const bowl=W.bowl=new T.Group();put(bowl,cyl(.37,.3,.15,M.white),0,.075,0);const rim=put(bowl,new T.Mesh(new T.TorusGeometry(.355,.03,10,40),M.red),0,.15,0);rim.rotation.x=Math.PI/2;
+ const bowl=W.bowl=new T.Group();put(bowl,cyl(.37,.3,.15,glossy('#fffdf8')),0,.075,0);const rim=put(bowl,new T.Mesh(new T.TorusGeometry(.355,.03,10,40),glossy('#d8473a',{roughness:.3})),0,.15,0);rim.rotation.x=Math.PI/2;
  W.food=put(bowl,cyl(.31,.31,.02,mat('#e6d2a8')),0,.1,0);W.seeds=[];const sd=mat('#3b2a20'),sl=mat('#ede3cc');
  for(let i=0;i<26;i++){const a=i*2.4,r=.05+(i%6)*.042,s=sph(i%3?sd:sl,.05,.018,.028);s.rotation.y=a;put(bowl,s,Math.cos(a)*r,.12+(i%4)*.01,Math.sin(a)*r);W.seeds.push(s)}
  W.bowlPos=new T.Vector3(w*.12,FY,d/2-.45);put(g,shade(bowl),W.bowlPos.x,FY,W.bowlPos.z);
  // bottle (fixed, hangs on back-right of the fence)
- const bt=W.bottle=new T.Group();put(bt,cyl(.15,.15,.72,new T.MeshStandardMaterial({color:'#e8f4ff',transparent:true,opacity:.38,roughness:.1})),0,.98,0);
- W.water=put(bt,cyl(.135,.135,.7,mat('#7cc4f0',{roughness:.2,transparent:true,opacity:.9})),0,.98,0);put(bt,cyl(.12,.12,.08,M.red),0,1.38,0);put(bt,cyl(.08,.16,.1,mat('#3a7fc4')),0,.58,0);
+ const bt=W.bottle=new T.Group();W.water=put(bt,cyl(.135,.135,.7,glossy('#7cc4f0',{roughness:.05,transparent:true,opacity:.78,envMapIntensity:1.2})),0,.98,0);W.water.renderOrder=2;
+ {const bm=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.55});for(let i=0;i<6;i++)put(W.water,sph(bm,.012+Math.random()*.012),rnd(-.07,.07),rnd(-.3,.2),.1)}
+ const gl=put(bt,cyl(.15,.15,.72,glass()),0,.98,0);gl.renderOrder=3;put(bt,cyl(.12,.12,.08,M.red),0,1.38,0);put(bt,cyl(.08,.16,.1,mat('#3a7fc4')),0,.58,0);
  const sp=put(bt,cyl(.022,.022,.34,mat('#b8c2cc',{metalness:.6,roughness:.3})),-.08,.42,.08);sp.rotation.set(.5,0,.5);
  W.bottlePos=new T.Vector3(w/2-.15,FY,-d/2-.18);put(g,shade(bt),W.bottlePos.x,FY-.05,W.bottlePos.z);
  W.drinkSpot=new T.Vector3(W.bottlePos.x-.55,FY,W.bottlePos.z+.62);W.eatSpot=new T.Vector3(W.bowlPos.x-.72,FY,W.bowlPos.z-.02);
@@ -150,7 +152,7 @@ function buildCage(lvl,bed){
  W.coins=[];for(let i=0;i<10;i++){const c=put(g,cyl(.12,.12,.03,M.gold),0,FY+.02,0);c.rotation.set(rnd(-.3,.3),0,rnd(-.3,.3));c.castShadow=true;tag(c,'coin');W.coins.push(c)}
  // poops (pool)
  const pm=mat('#6b4a33',{roughness:.6});W.poops=[];for(let i=0;i<6;i++){const p=new T.Group();put(p,sph(pm,.065,.045,.04),0,.04,0);put(p,sph(pm,.055,.04,.035),.09,.035,.04);tag(shade(p),'poop',i);g.add(p);W.poops.push(p)}
- W.items={};sc.add(g);
+ W.items={};fxCage(g);sc.add(g);
  // table decor follows the cage size
  W.sun3.position.set(-(w/2+1.15),0,1.6);W.lamp3.position.set(w/2+1.15,0,-.2);W.lampL.position.set(w/2+1.15,1.1,-.1);
  W.gift.position.set(w/2+.55,0,d/2+1.05);W.gift.rotation.y=-.4;
@@ -167,7 +169,7 @@ const BUILD={
   const s=W.spin=put(g,new T.Group(),0,.76,0);for(const z of[-.15,.15]){const r=new T.Mesh(new T.TorusGeometry(.56,.035,10,48),M.red);r.position.z=z;s.add(r)}
   for(let i=0;i<20;i++){const q=i/20*Math.PI*2,r=put(s,cyl(.013,.013,.3,M.fence),Math.cos(q)*.56,Math.sin(q)*.56,0);r.rotation.x=Math.PI/2}
   for(let i=0;i<6;i++){const k=put(s,box(1.12,.025,.025,M.red),0,0,-.15);k.rotation.z=i*Math.PI/6}put(s,sph(M.wood,.06),0,0,-.16);return g},
- house(){const pl=ctex(128,128,(c,w,h)=>{for(let i=0;i<4;i++){c.fillStyle=i%2?'#c98a4b':'#d39556';c.fillRect(0,i*32,w,32);c.fillStyle='rgba(100,55,20,.3)';c.fillRect(0,i*32,w,2)}});const g=new T.Group();
+ house(){const pl=ctex(128,128,(c,w,h)=>{for(let i=0;i<4;i++){c.fillStyle=i%2?'#c98a4b':'#d39556';c.fillRect(0,i*32,w,32);c.fillStyle='rgba(100,55,20,.3)';c.fillRect(0,i*32,w,2);c.strokeStyle='rgba(100,55,20,.14)';for(let k=0;k<4;k++){const y=i*32+5+k*7;c.beginPath();c.moveTo(0,y);c.bezierCurveTo(w*.3,y+3,w*.6,y-3,w,y+1);c.stroke()}}});const g=new T.Group();
   put(g,box(1.15,.72,.85,mat('#fff',{map:pl,roughness:.7})),0,.36,0);for(const s of[-1,1]){const r=put(g,box(.74,.07,1,M.red),s*.31,.86,0);r.rotation.z=-s*.62}
   put(g,box(.32,.34,.02,mat('#3e2716')),0,.17,.43);const a=put(g,cyl(.16,.16,.02,mat('#3e2716')),0,.34,.43);a.rotation.x=Math.PI/2;
   const wn=put(g,cyl(.09,.09,.02,mat('#ffe7a0',{emissive:'#ffcf6a',emissiveIntensity:.3})),.36,.48,.43);wn.rotation.x=Math.PI/2;return g},
@@ -177,7 +179,7 @@ const BUILD={
  pumpkin(){const g=new T.Group(),m=mat('#ec8a2e',{roughness:.6});for(let i=0;i<7;i++){const a=i/7*Math.PI*2;put(g,sph(m,.11,.17,.17),Math.cos(a)*.1,.16,Math.sin(a)*.1).rotation.y=-a}put(g,cyl(.02,.03,.1,mat('#5a7a3a')),0,.34,0);return g},
  duck(){const g=new T.Group(),y=mat('#ffd23f',{roughness:.35});put(g,sph(y,.17,.13,.2),0,.13,0);put(g,sph(y,.11),0,.3,.1);put(g,sph(mat('#f08a2a'),.06,.025,.07),0,.29,.22);for(const s of[-1,1])put(g,sph(mat('#1a100a',{roughness:.1}),.02),s*.06,.33,.19);put(g,sph(y,.06,.05,.08),0,.2,-.18).rotation.x=-.6;return g},
  cactus(){const g=new T.Group(),c=mat('#5f9a52');put(g,cyl(.14,.11,.2,mat('#e8a0b8')),0,.1,0);put(g,sph(c,.1,.22,.1),0,.38,0);put(g,sph(c,.05,.1,.05),.12,.42,0).rotation.z=-.5;put(g,sph(c,.05,.09,.05),-.11,.36,0).rotation.z=.5;put(g,sph(mat('#f28a9a'),.045),0,.61,0);return g},
- jar(){const g=new T.Group();put(g,cyl(.16,.16,.42,new T.MeshStandardMaterial({color:'#eef8ff',transparent:true,opacity:.35,roughness:.05})),0,.21,0);put(g,cyl(.12,.13,.08,mat('#c9a06a')),0,.46,0);
+ jar(){const g=new T.Group();put(g,cyl(.16,.16,.42,FX.env?glass({opacity:.3}):new T.MeshStandardMaterial({color:'#eef8ff',transparent:true,opacity:.35,roughness:.05})),0,.21,0);put(g,cyl(.12,.13,.08,mat('#c9a06a')),0,.46,0);
   W.flies=W.flies||[];const fm=mat('#fff7a0',{emissive:'#e8ff60',emissiveIntensity:.2});W.flyM=fm;for(let i=0;i<5;i++){const f=put(g,sph(fm,.025),rnd(-.08,.08),rnd(.1,.35),rnd(-.08,.08));f.userData.ph=Math.random()*6;W.flies.push(f)}return g},
  pinwheel(){const g=new T.Group();put(g,cyl(.012,.012,.6,M.wood),0,.3,0);const h=W.pin=put(g,new T.Group(),0,.6,.03);['#e8574a','#5aa0e8','#f5c330','#6ac27a'].forEach((c,i)=>{const b=put(h,new T.Mesh(new T.CircleGeometry(.12,3),mat(c,{side:T.DoubleSide})),0,0,0);b.rotation.z=i*Math.PI/2;b.position.set(Math.cos(i*Math.PI/2+.8)*.07,Math.sin(i*Math.PI/2+.8)*.07,0)});put(h,sph(M.white,.02));return g},
  lantern(){const g=new T.Group(),dk=mat('#3a4a42',{roughness:.4});put(g,cyl(.02,.03,.8,dk),0,.4,0);put(g,cyl(.1,.12,.03,dk),0,.02,0);W.lanM=mat('#fff4c0',{emissive:'#ffcf6a',emissiveIntensity:.1});put(g,cyl(.08,.06,.16,W.lanM),0,.88,0);put(g,new T.Mesh(new T.ConeGeometry(.12,.1,16),dk),0,1.01,0);
@@ -199,7 +201,7 @@ function syncCage(p){
  const items=p.cage.items;
  for(const id in W.items)if(!items[id]||!items[id].on){W.cage.remove(W.items[id]);delete W.items[id]}
  for(const id in items){const it=items[id];if(!it.on||!BUILD[id])continue;
-  let g=W.items[id];if(!g){g=W.items[id]=tag(shade(BUILD[id]()),'item',id);if(g.userData.flat)g.traverse(m=>m.castShadow=false);W.cage.add(g)}
+  let g=W.items[id];if(!g){g=W.items[id]=tag(shade(BUILD[id]()),'item',id);fxItem(g);if(g.userData.flat)g.traverse(m=>m.castShadow=false);W.cage.add(g)}
   if(!g.userData.world&&id!=='ball'){const v=itemWorld(it);g.position.set(v.x,FY,v.z);g.rotation.y=it.r||0}
  }
 }
