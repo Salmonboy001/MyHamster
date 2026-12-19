@@ -1,6 +1,6 @@
 /* Hamster AI, interactions, panels and the main loop */
 const $=id=>document.getElementById(id);
-let VISIT=null; // set while visiting a friend's cage (visit.js)
+let VISIT=null,MG=null; // set while visiting a friend's cage (visit.js)
 const viewPet=()=>VISIT?VISIT.p:cur();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -234,9 +234,9 @@ function flower(){const k=dayKey(),done=S.flowerDay===k;
  <div class="ms">${STREAK_MS.map(([n,c])=>`<div class="${S.streak.ms[n]?'got':''}">${n} วัน<b>${c}</b></div>`).join('')}</div>`)}
 /* menu */
 function menu(){const p=cur(),left=today(p).wishes.filter(w=>!w.done).length;
- const rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ภาพคมที่สุด)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
+ const ml=mgPlaysLeft(p),rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['games','มินิเกม',ml?'เล่นกับน้อง วันนี้ได้เหรียญอีก '+ml+' รอบ':'เล่นกับน้อง (วันนี้ได้เหรียญครบแล้ว)'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ภาพคมที่สุด)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
  openModal(`<h2>${esc(p.name)}</h2><p class="cen sub">${titleOf(p)} · อยู่ด้วยกัน ${daysWith(p)} วัน · ${SPECIES[p.sp].n}${SPECIES[p.sp].cols[p.col].n}</p><div class="list">${rows.map(([k,t,s])=>`<button class="mrow" data-m="${k}"><b>${t}</b><small>${s}</small><span>›</span></button>`).join('')}</div><div class="cen"><button class="btn ghost" data-close>ปิดเมนู</button></div>`);
- MB.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>({letter,arrange:()=>{closeModal();startArrange()},pets:petList,away:awayAsk,guide:()=>guide('coin'),sound:()=>{S.sound=!S.sound;save();menu()},fx:()=>{S.fx=S.fx===false;save();menu()},quality:()=>{S.quality=quality()==='high'?'normal':'high';save();applyQuality();menu()},rename,reset:resetAsk,save:()=>savePanel(),friends:()=>friendsPanel()})[b.dataset.m]())}
+ MB.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>({letter,arrange:()=>{closeModal();startArrange()},pets:petList,away:awayAsk,guide:()=>guide('coin'),sound:()=>{S.sound=!S.sound;save();menu()},fx:()=>{S.fx=S.fx===false;save();menu()},quality:()=>{S.quality=quality()==='high'?'normal':'high';save();applyQuality();menu()},rename,reset:resetAsk,save:()=>savePanel(),friends:()=>friendsPanel(),games:()=>gamesPanel()})[b.dataset.m]())}
 function applyQuality(){R.setPixelRatio(Math.min(devicePixelRatio||1,quality()==='high'?2:1.5));needFit=true;for(const k in portraitCache)delete portraitCache[k];hamKey='';const p=viewPet();if(p)setHam(p);pfKey='';ui();toast('คุณภาพภาพ: '+(quality()==='high'?'สูง':'ปกติ'))}
 function rename(){const p=cur();openModal(`<h2>เปลี่ยนชื่อน้อง</h2><div class="fld"><span>ชื่อใหม่</span><input id="rn" maxlength="14"></div><div class="cen"><button class="btn" id="rnB">บันทึก</button></div>`);$('rn').value=p.name;$('rnB').onclick=()=>{const v=$('rn').value.trim();if(v){p.name=v;save();ui();closeModal();toast('ชื่อใหม่: '+v)}}}
 function resetAsk(){openModal(`<h2>เริ่มใหม่ทั้งหมด?</h2><p class="cen">น้องทุกตัว เหรียญ และของทั้งหมดในเครื่องนี้จะหายไป กู้คืนไม่ได้</p><p class="cen sub">ถ้าเซฟไว้ในบัญชี ข้อมูลในบัญชีจะถูกลบด้วย</p><div class="cen"><button class="btn" id="rsY">ลบและเริ่มใหม่</button> <button class="btn ghost" data-close>ยกเลิก</button></div>`);$('rsY').onclick=async()=>{S=freshState();save();if(typeof cloudPush==='function')await cloudPush(true);if(typeof dropProfile==='function')await dropProfile();location.reload()}}
@@ -285,11 +285,12 @@ cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clie
  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);down=null}else down={x:e.clientX,y:e.clientY,moved:false}});
 cv.addEventListener('pointermove',e=>{const pr=ptrs.get(e.pointerId);if(!pr)return;
  if(ptrs.size===2&&pinch){pr.x=e.clientX;pr.y=e.clientY;const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomBy(pinch/d);pinch=d;return}
+ if(MG){pr.x=e.clientX;pr.y=e.clientY;return}
  if(down){const dx=e.clientX-pr.x,dy=e.clientY-pr.y;if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down.moved=true;if(down.moved)orbit(dx,dy)}pr.x=e.clientX;pr.y=e.clientY});
 const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(down&&!down.moved&&e.type==='pointerup')tap(e.clientX,e.clientY);down=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?1.08:.93)},{passive:false});
-function tap(x,y){if(VISIT){AC&&AC.resume&&AC.resume();return visitTap(x,y)}const p=cur();if(!p||S.away)return;AC&&AC.resume&&AC.resume();const h=pickAt(x,y);
+cv.addEventListener('wheel',e=>{e.preventDefault();if(MG)return;zoomBy(e.deltaY>0?1.08:.93)},{passive:false});
+function tap(x,y){if(MG)return mgTap(x,y);if(VISIT){AC&&AC.resume&&AC.resume();return visitTap(x,y)}const p=cur();if(!p||S.away)return;AC&&AC.resume&&AC.resume();const h=pickAt(x,y);
  if(arrangeOn){if(h.tap==='item'){arrangeSel=h.id;renderArrange();return}
   if(arrangeSel){const uv=floorUV(h.pt),it=p.cage.items[arrangeSel];if(Math.abs(h.pt.x)<dims.w/2+.2&&Math.abs(h.pt.z)<dims.d/2+.2){it.u=uv.u;it.v=uv.v;if(arrangeSel==='ball'){ball.x=itemWorld(it).x;ball.z=itemWorld(it).z}syncCage(p);beep(600,.06);arrangeSel=null;renderArrange();save()}}return}
  if(h.tap==='ham'&&!hamHidden())return pet();
@@ -369,7 +370,8 @@ function overlay(dt){
 let last=performance.now(),slow=0,saveT=0,digT=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  const p=cur();
- if(VISIT){if(!S.away)for(const q of S.pets)simulate(q,dt/3600,false);updHam(VISIT.p,dt);updBall(dt);visitTick(dt);saveT+=dt;if(saveT>5){saveT=0;save();ui()}syncWorld(VISIT.p,dt)}
+ if(MG){simulate(MG.p,dt/3600,true);mgTick(dt);if(MG)syncWorld(MG.p,dt);saveT+=dt;if(saveT>5){saveT=0;save()}}
+ else if(VISIT){if(!S.away)for(const q of S.pets)simulate(q,dt/3600,false);updHam(VISIT.p,dt);updBall(dt);visitTick(dt);saveT+=dt;if(saveT>5){saveT=0;save();ui()}syncWorld(VISIT.p,dt)}
  else if(p&&!S.away){
   simulate(p,dt/3600,true);updHam(p,dt);updBall(dt);
   slow+=dt;if(slow>1){for(const q of S.pets)if(q!==p)simulate(q,slow/3600,false);slow=0;if(p.gone){goneCheck()}}

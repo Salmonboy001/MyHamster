@@ -108,6 +108,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .cdot[data-s=cloud],#cloudDot[data-s=cloud]{background:#4a9a4a}.cdot[data-s=denied],#cloudDot[data-s=denied]{background:var(--acc)}
 #cloudDot{position:absolute;left:5px;bottom:5px;border:2px solid var(--paper)}
 .visiting #bar,.visiting #stats,.visiting #tr,.visiting #snackTray,.visiting #arrange{display:none!important}
+.playing #bar,.playing #stats,.playing #tr,.playing #snackTray,.playing #arrange,.playing #card,.playing #visitBar{display:none!important}
+#mgBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:6px 8px 6px 16px;max-width:calc(100% - 16px);z-index:4}
+#mgBar b{font-size:16px;white-space:nowrap}#mgBar span{font-weight:700;color:var(--acc,#c7671c);white-space:nowrap;font-variant-numeric:tabular-nums}
+#mgBig{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font-size:clamp(34px,9vw,72px);font-weight:700;color:#fffaf0;-webkit-text-stroke:3px #4a2f1d;paint-order:stroke fill;pointer-events:none;z-index:5;white-space:nowrap}
+#mgBig.pop{animation:mgpop .45s ease-out}@keyframes mgpop{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}60%{transform:translate(-50%,-50%) scale(1.15);opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}
+@media (max-width:480px){#mgBar b{font-size:14px}#mgBar{gap:8px}}
 #visitBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;max-width:calc(100% - 16px)}
 #visitBar b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#visitBar small{display:block;color:var(--soft);font-size:13px}
 #vTray{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(640px,calc(100% - 16px));padding:10px 12px;z-index:3}
@@ -151,16 +157,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 <div id="arrange" class="paper" hidden></div>
 <div id="modal" hidden><div class="sheet paper" role="dialog" aria-modal="true"><button class="x" id="mX" aria-label="ปิด">×</button><div id="mB"></div></div></div>
 <div id="away" hidden></div>
+<div id="mgBar" class="paper" hidden><b id="mgTitle"></b><span id="mgInfo"></span><button class="btn alt" id="mgQuit">ออก</button></div>
+<div id="mgBig" hidden></div>
 <div id="toast" role="status"></div>
 <div id="nogl" hidden><p>เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่น หรือเปิดการเร่งกราฟิกในการตั้งค่า</p></div>
 
 <script src="lib/three.min.js"></script>
-<script src="js/data.js?v=25"></script>
-<script src="js/state.js?v=25"></script>
-<script src="js/scene.js?v=25"></script>
-<script src="js/fx.js?v=25"></script>
-<script src="js/game.js?v=25"></script>
-<script src="js/cloud.js?v=25"></script>
-<script src="js/visit.js?v=25"></script>
+<script src="js/data.js?v=30"></script>
+<script src="js/state.js?v=30"></script>
+<script src="js/scene.js?v=30"></script>
+<script src="js/fx.js?v=30"></script>
+<script src="js/game.js?v=30"></script>
+<script src="js/cloud.js?v=30"></script>
+<script src="js/visit.js?v=30"></script>
+<script src="js/minigame.js?v=30"></script>
 </body>
 </html>
