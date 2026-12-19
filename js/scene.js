@@ -25,7 +25,7 @@ function initScene(){
  if(!T)return false;
  try{R=new T.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true})}catch(e){return false}
  if(!R.getContext())return false;
- R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+ R.setPixelRatio(Math.min(devicePixelRatio||1,quality()==='high'?2:1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
  sc=new T.Scene();sc.background=new T.Color('#f6e6bc');cam=new T.PerspectiveCamera(30,1,.1,120);
  Object.assign(M,{cream:mat('#fff7ea',{roughness:.55}),coral:mat('#e2624f',{roughness:.55}),red:mat('#d8473a',{roughness:.45}),white:mat('#ffffff',{roughness:.35}),
   fence:mat('#fffaf2',{roughness:.4}),wood:mat('#b07a45',{roughness:.6}),terra:mat('#d9775c',{roughness:.7}),leaf:mat('#6aa84f',{roughness:.7}),
@@ -40,7 +40,7 @@ function initScene(){
 }
 function buildLights(){
  W.hemi=new T.HemisphereLight('#fff6e8','#b98a5a',.8);sc.add(W.hemi);
- const s=W.sun=new T.DirectionalLight('#fff1dc',.8);s.position.set(3.5,9,6);s.castShadow=true;s.shadow.mapSize.set(2048,2048);
+ const s=W.sun=new T.DirectionalLight('#fff1dc',.8);s.position.set(3.5,9,6);s.castShadow=true;const sm=quality()==='high'?2048:1024;s.shadow.mapSize.set(sm,sm);
  Object.assign(s.shadow.camera,{left:-8,right:8,top:7,bottom:-7,near:1,far:30});s.shadow.bias=-.0006;sc.add(s);
  W.amb=new T.AmbientLight('#ffffff',.18);sc.add(W.amb);
  W.lampL=new T.PointLight('#ffbf6a',0,7,2);sc.add(W.lampL);
@@ -204,28 +204,57 @@ function syncCage(p){
  }
 }
 /* ---------- hamster ---------- */
-function furTex(pal,head){return ctex(128,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,pal.top);g.addColorStop(.24,pal.mid);g.addColorStop(.5,pal.mid);g.addColorStop(.6,pal.belly);g.addColorStop(1,pal.belly);c.fillStyle=g;c.fillRect(0,0,w,h);
+/* ---------- quality ---------- */
+function quality(){const q=S&&S.quality;if(q==='high'||q==='normal')return q;return(innerWidth<700||(navigator.hardwareConcurrency||4)<=4)?'normal':'high'}
+const furLayers=()=>quality()==='high'?16:7;
+/* ---------- fur ---------- */
+let STRAND=null;
+function strandTex(){if(STRAND)return STRAND;STRAND=ctex(1024,512,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);
+ for(let i=0;i<120000;i++){const v=.25+Math.random()*.75,g=v*255|0;c.fillStyle=`rgb(${g},${g},${g})`;c.fillRect(Math.random()*w|0,Math.random()*h|0,2,2)}});STRAND.anisotropy=1;return STRAND}
+const shellMats=new Map();
+function shellMat(key,map,col,f){const k=key+'|'+f.toFixed(3);let m=shellMats.get(k);
+ if(!m){m=new T.MeshStandardMaterial({map:map||null,alphaMap:strandTex(),alphaTest:.12+.68*f,roughness:1,color:new T.Color(col||'#ffffff').multiplyScalar(.7+.3*f)});shellMats.set(k,m)}return m}
+function furShells(base,key,map,col,len,n){for(let i=1;i<=n;i++){const f=i/n,s=new T.Mesh(SPH,shellMat(key,map,col,f));s.scale.setScalar(1+len*f);s.position.y=-len*f*.3;s.userData.shell=1;base.add(s)}}
+function furTex(pal,head){return ctex(256,256,(c,w,h)=>{const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,pal.top);g.addColorStop(.24,pal.mid);g.addColorStop(.5,pal.mid);g.addColorStop(.6,pal.belly);g.addColorStop(1,pal.belly);c.fillStyle=g;c.fillRect(0,0,w,h);
  if(pal.patch&&!head){c.fillStyle=pal.top;c.beginPath();c.ellipse(w*.75,h*.25,w*.2,h*.2,0,0,7);c.fill();c.beginPath();c.ellipse(w*.05,h*.2,w*.08,h*.12,0,0,7);c.fill()}
  if(pal.stripe&&!head){c.fillStyle=pal.stripe;c.fillRect(w*.73,0,w*.04,h*.45)}
- if(pal.brow&&head){c.fillStyle='#ffffff';[[.19,.3],[.31,.3]].forEach(([u,v])=>{c.beginPath();c.ellipse(w*u,h*v,w*.05,h*.03,0,0,7);c.fill()})}})}
+ if(pal.brow&&head){c.fillStyle='#ffffff';[[.19,.3],[.31,.3]].forEach(([u,v])=>{c.beginPath();c.ellipse(w*u,h*v,w*.05,h*.03,0,0,7);c.fill()})}
+ // soft streaks so the fur reads as hair, not paint
+ for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h;c.strokeStyle=Math.random()<.5?'rgba(255,255,255,.07)':'rgba(60,30,10,.06)';c.lineWidth=1;c.beginPath();c.moveTo(x,y);c.lineTo(x+rnd(-1.5,1.5),y+rnd(4,9));c.stroke()}})}
 function makeHam(sp,col){
- const S0=SPECIES[sp]||SPECIES.euro,pal=S0.cols[col]||Object.values(S0.cols)[0];
+ const S0=SPECIES[sp]||SPECIES.euro,pal=S0.cols[col]||Object.values(S0.cols)[0],N=furLayers(),key=sp+col;
  const g=new T.Group(),up=put(g,new T.Group()),hd=put(up,new T.Group(),0,.42,.27);
- const furM=mat('#fff',{map:furTex(pal),roughness:.95}),headM=mat('#fff',{map:furTex(pal,true),roughness:.95});
- const face=mat(pal.face||'#fffaf2',{roughness:.95}),pink=mat('#f6b4aa',{roughness:.8}),ear=mat(pal.ear,{roughness:.95}),blk=mat('#1a100a',{roughness:.12}),shine=new T.MeshBasicMaterial({color:'#fff'}),blush=mat('#f58f86',{transparent:true,opacity:.55,roughness:1});
- const body=put(up,sph(furM,.37,.32,.42),0,.31,0);put(hd,sph(headM,.29,.27,.27));
- put(hd,sph(face,.17,.13,.12),0,-.06,.16);
+ const bodyMap=furTex(pal),headMap=furTex(pal,true);
+ const furM=mat('#fff',{map:bodyMap,roughness:.95}),headM=mat('#fff',{map:headMap,roughness:.95});
+ const fc=pal.face||'#fffaf2',face=mat(fc,{roughness:.95}),pink=mat('#f4ada4',{roughness:.6}),pad=mat('#f2a39c',{roughness:.45});
+ const ear=mat(pal.ear,{roughness:.95}),inner=mat('#f6b0a8',{roughness:.7,emissive:'#f07a70',emissiveIntensity:.18});
+ const eyeM=new T.MeshPhysicalMaterial({color:'#160d08',roughness:.08,clearcoat:1,clearcoatRoughness:.04}),shine=new T.MeshBasicMaterial({color:'#fff'});
+ const blush=mat('#f58f86',{transparent:true,opacity:.42,roughness:1,depthWrite:false});
+ const body=put(up,sph(furM,.37,.32,.42),0,.31,0);furShells(body,key+'b',bodyMap,null,.075,N);
+ const head=put(hd,sph(headM,.29,.27,.27));furShells(head,key+'h',headMap,null,.06,N);
+ const muz=put(hd,sph(face,.17,.13,.12),0,-.06,.16);furShells(muz,key+'m',null,fc,.05,Math.ceil(N/2));
  const chL=put(hd,sph(face,.12,.1,.1),-.15,-.08,.11),chR=put(hd,sph(face,.12,.1,.1),.15,-.08,.11);
- const eyes=[put(hd,sph(blk,.06),-.12,.07,.222),put(hd,sph(blk,.06),.12,.07,.222)];
- const hls=[put(hd,sph(shine,.021),-.097,.096,.27),put(hd,sph(shine,.021),.143,.096,.27),put(hd,sph(shine,.01),-.135,.05,.275),put(hd,sph(shine,.01),.105,.05,.275)];
- put(hd,sph(pink,.032,.026,.026),0,-.035,.29);
- [-1,1].forEach(s=>{const b=put(hd,sph(blush,.06,.035,.03),s*.19,-.04,.17);b.rotation.y=s*.6});
- const ears=[-1,1].map(s=>{const e=put(hd,new T.Group(),s*.16,.21,-.04);e.rotation.z=-s*.3;put(e,sph(ear,.1,.1,.04));put(e,sph(pink,.065,.065,.02),0,0,.025);return e});
- const paws=[-1,1].map(s=>put(up,sph(pink,.045,.04,.045),s*.08,.15,.42));
- const feet=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([sx,sz])=>put(g,sph(pink,.07,.035,.09),sx*.15,.03,sz*.2));
- put(up,sph(pink,.035),0,.2,-.42);
- shade(g);hls.forEach(h=>h.castShadow=false);tag(g,'ham');
- return{g,up,hd,body,chL,chR,eyes,hls,ears,paws,feet,size:S0.size};
+ [chL,chR].forEach(c=>furShells(c,key+'c',null,fc,.08,Math.ceil(N/2)));
+ // eyes: glossy domes with a warm brown rim and two catchlights
+ const eyes=[-1,1].map(s=>{const e=put(hd,new T.Group(),s*.12,.07,.222);put(e,sph(mat('#4a2a18',{roughness:.3}),.066,.066,.05),0,0,-.004);put(e,sph(eyeM,.06));return e});
+ const hls=[put(hd,sph(shine,.021),-.097,.096,.272),put(hd,sph(shine,.021),.143,.096,.272),put(hd,sph(shine,.01),-.135,.05,.277),put(hd,sph(shine,.01),.105,.05,.277)];
+ // nose and mouth
+ const nose=put(hd,new T.Group(),0,-.035,.29);put(nose,sph(pad,.032,.022,.024));put(nose,sph(shine,.007,.005,.004),-.01,.008,.02);
+ const mouthM=mat('#6b3f30',{roughness:.6});
+ [-1,1].forEach(s=>{const m=put(hd,new T.Mesh(new T.TorusGeometry(.016,.0035,6,14,Math.PI),mouthM),s*.016,-.072,.282);m.rotation.z=Math.PI;m.rotation.x=-.25});
+ put(hd,cyl(.003,.003,.022,mouthM),0,-.058,.288);
+ // whiskers
+ const wm=new T.MeshBasicMaterial({color:'#fffaf0',transparent:true,opacity:.75}),wg=new T.CylinderGeometry(.0024,.0008,.24,4);wg.translate(0,.12,0);
+ const whisk=[-1,1].map(s=>{const w=put(hd,new T.Group(),s*.075,-.05,.255);[-.2,0,.22].forEach(a=>{const m=put(w,new T.Mesh(wg,wm));m.rotation.z=-s*(Math.PI/2-.08)+a*s;m.rotation.x=-.25});return w});
+ // ears with a thin pink, slightly glowing inside
+ const ears=[-1,1].map(s=>{const e=put(hd,new T.Group(),s*.16,.21,-.04);e.rotation.z=-s*.3;put(e,sph(ear,.1,.1,.04));put(e,sph(inner,.068,.068,.02),0,-.005,.025);return e});
+ // front paws with tiny fingers, back feet with pads and toes
+ const paws=[-1,1].map(s=>{const p=put(up,new T.Group(),s*.08,.15,.42);put(p,sph(pink,.045,.038,.045));[-.025,0,.025].forEach(x=>put(p,sph(pink,.012,.012,.016),x,-.02,.035));return p});
+ const feet=[[-1,1],[1,1],[-1,-1],[1,-1]].map(([sx,sz])=>{const f=put(g,new T.Group(),sx*.15,.03,sz*.2);put(f,sph(pink,.07,.032,.09));if(sz>0)[-.035,0,.035].forEach(x=>put(f,sph(pad,.017,.013,.02),x,.004,.085));return f});
+ const tail=put(up,sph(mat(pal.mid,{roughness:.95}),.05,.045,.055),0,.2,-.42);furShells(tail,key+'t',null,pal.mid,.25,Math.ceil(N/3));
+ shade(g);g.traverse(m=>{if(m.isMesh&&(m.userData.shell||m.material===shine||m.material===wm||m.material===blush))m.castShadow=false});tag(g,'ham');
+ [-1,1].forEach(s=>{const b=put(hd,sph(blush,.06,.035,.03),s*.19,-.04,.17);b.rotation.y=s*.6;b.castShadow=false;b.userData.tap='ham'});
+ return{g,up,hd,body,chL,chR,eyes,hls,ears,paws,feet,nose,whisk,tail,size:S0.size,nb:null,ne:null,ei:0};
 }
 function pose(h,st,o){
  const t=o.t||0,sleep=st==='sleep',walk=st==='walk'||st==='run',sp=st==='run'?24:13,stretch=st==='stretch';
@@ -233,13 +262,21 @@ function pose(h,st,o){
  h.up.position.y=walk?Math.abs(Math.sin(t*sp))*.035:(stand?.06:0);
  h.up.rotation.x=sleep?.1:(stand?-.34:0);h.up.rotation.z=walk?Math.sin(t*sp)*.05:0;
  const gs=(o.scale||1)*h.size;h.g.scale.set(gs,gs*(sleep?.8:1),gs*(sleep?.94:1));
- const br=1+Math.sin(t*(sleep?1.4:2.4))*(sleep?.04:.015);h.body.scale.set(.37*br,.32*br*(stretch?1.12:1),.42);
- h.hd.position.set(0,sleep?.33:.42,sleep?.24:.27);
+ const br=1+Math.sin(t*(sleep?1.4:2.6))*(sleep?.045:.018);h.body.scale.set(.37*br,.32*br*(stretch?1.12:1),.42*(1+(br-1)*.5));
+ h.hd.position.set(0,(sleep?.33:.42)+(sleep||walk?0:Math.sin(t*2.6+.6)*.005),sleep?.24:.27);
  h.hd.rotation.x=sleep?.35:st==='groom'?Math.sin(t*9)*.08:st==='sick'?.2:stretch?-.55:-.28;
  h.hd.rotation.z=st==='look'?Math.sin(t*2)*.18:st==='sulk'?.25:0;
- const bl=sleep||st==='groom'||stretch||st==='sulk'||Math.sin(t*1.3)>.985;h.eyes.forEach(e=>e.scale.y=bl?.012:.06);h.hls.forEach(e=>e.visible=!bl);
+ // natural blinking at random intervals
+ if(h.nb==null||h.nb-t>10)h.nb=t+rnd(1,4);const blink=t>h.nb&&t<h.nb+.14;if(t>h.nb+.14)h.nb=t+rnd(2,5.5)*(Math.random()<.2?.25:1);
+ const bl=sleep||st==='groom'||stretch||st==='sulk'||blink;h.eyes.forEach(e=>e.scale.y=bl?.08:1);h.hls.forEach(e=>e.visible=!bl);
  const pf=1+(o.puff||0)*.7;[h.chL,h.chR].forEach(c=>c.scale.set(.12*pf,.1*pf,.1*pf));
- h.ears.forEach(e=>e.rotation.x=sleep||st==='sick'?-.6:0);
+ // sniffing: quick nose wiggle in bursts, whiskers follow
+ const sn=!sleep&&Math.sin(t*.8+1)>.25?(Math.sin(t*30)*.5+.5):0;h.nose.position.y=-.035+sn*.006;h.nose.scale.set(1+sn*.08,1-sn*.1,1);
+ h.whisk.forEach((w,i)=>{const s=i?1:-1;w.rotation.z=s*sn*.07;w.rotation.y=s*sn*.05});
+ // ear twitch now and then
+ if(h.ne==null||h.ne-t>12){h.ne=t+rnd(2,6);h.ei=Math.random()<.5?0:1}const tw=t>h.ne&&t<h.ne+.25?Math.sin((t-h.ne)/.25*Math.PI):0;if(t>h.ne+.25)h.ne=t+rnd(3,8);
+ h.ears.forEach((e,i)=>{const s=i?1:-1;e.rotation.x=sleep||st==='sick'?-.6:st==='look'?.15:0;e.rotation.z=-s*.3+(i===h.ei?-s*tw*.35:0)});
+ h.tail.rotation.y=walk?Math.sin(t*sp*.5)*.4:Math.sin(t*1.5)*.08;
  const busy=st==='eat'||st==='nibble'||st==='groom'||st==='drink'||st==='dig';
  h.paws.forEach((p,i)=>{const s=i?1:-1;if(stretch)p.position.set(s*.13,.55,.3);else if(busy)p.position.set(s*.07,(st==='dig'?.08:.3)+Math.sin(t*14+i*3)*.025,.47);else if(stand)p.position.set(s*.09,.32,.4);else p.position.set(s*.08,.15,.42)});
  h.feet.forEach((f,i)=>{f.position.z=(i<2?.2:-.2)+(walk?Math.sin(t*sp+(i%2)*Math.PI+(i<2?0:Math.PI))*.06:0)});
