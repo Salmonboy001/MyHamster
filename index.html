@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บ้านแฮมสเตอร์ของลักกี้</title>
+<meta name="claude:search" content="เกมเลี้ยงแฮมสเตอร์ 3D น่ารัก เริ่มต้นด้วยลักกี้ แฮมสเตอร์ยุโรปสีส้มทองขาว ในกรงบนโต๊ะห้องอบอุ่น ผู้เล่นให้อาหาร น้ำ ขนม ลูบหัว เก็บเหรียญที่น้องขุดเจอ ทำตามจดหมายประจำวัน เปิดกล่องของขวัญ ซื้อและจัดวางของแต่งกรง ขยายกรง และรับแฮมสเตอร์สายพันธุ์อื่นเพิ่ม เกมสัตว์เลี้ยงเสมือนแนว virtual pet / tamagotchi แบบเวลาจริง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#fffaf0;--ink:#4a2f1d;--soft:#8a6a52;--line:#e6d3b8;--acc:#e8862e;--red:#d8473a;--gold:#b5661a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f6e6bc}
+body{font:16px/1.45 Mali,"Sarabun",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;user-select:none}
+#gl,#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cv{touch-action:none;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.paper{background:var(--paper);border:2px solid var(--line);border-radius:16px;box-shadow:0 6px 0 rgba(74,47,29,.18)}
+#card{position:fixed;left:12px;top:12px;display:flex;gap:10px;align-items:center;padding:6px 14px 6px 6px;text-align:start}
+#pf{width:58px;height:58px;border-radius:12px;background:#fbe9c6;object-fit:cover}
+#nm{font-size:20px;font-weight:700;line-height:1.1}
+#hearts{display:flex;gap:2px;margin-top:3px}#hearts svg{width:18px;height:18px}
+#tagl{font-size:13px;font-weight:700;color:#fff;background:var(--red);border-radius:8px;padding:0 8px;margin-top:3px;width:max-content}
+#tr{position:fixed;right:12px;top:12px;display:flex;gap:8px}
+.ib{position:relative;display:grid;place-items:center;width:60px;height:64px;padding:4px 0 2px}
+.ib svg{width:32px;height:32px}.ib small{font-size:13px;font-weight:600}
+.badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.badge:empty{display:none}
+#flower .pt{transform-origin:16px 16px;transform:scale(.35);transition:transform .5s}
+#flower[data-p="1"] .pt{transform:scale(.55)}#flower[data-p="2"] .pt{transform:scale(.78)}#flower[data-p="3"] .pt{transform:scale(1)}
+#flower[data-p="3"] .pt ellipse{fill:#f6a7c0}
+#stats{position:fixed;left:12px;top:92px;padding:8px 12px;width:170px;display:grid;gap:5px}
+.st{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.st i{display:block;height:10px;border-radius:6px;background:#f0e2cb;overflow:hidden}.st i b{display:block;height:100%;border-radius:6px;transition:width .4s}
+#bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;max-width:calc(100% - 16px)}
+.ab{display:grid;place-items:center;width:78px;height:80px;border-radius:12px;position:relative}
+.ab:hover{background:#fbeccd}.ab:active{transform:translateY(2px)}
+.ab svg{width:42px;height:42px}.ab span{font-size:14px;font-weight:700}.ab .badge{top:2px;right:6px}
+#coins{font-weight:700;color:var(--gold)}
+#snackTray,#arrange{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(640px,calc(100% - 16px));padding:10px 12px;z-index:3}
+#snackTray{bottom:108px}
+.trayhd{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600;font-size:15px;margin-bottom:8px}
+.tray{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tray button{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:12px;background:#fdf1dc;border:2px solid var(--line);min-height:44px}
+.tray button:disabled{opacity:.5}.tray b{font-size:14px;line-height:1.2}.tray small{font-size:13px;color:var(--gold);font-weight:700}
+.tray.arr{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));max-height:30vh;overflow:auto}
+.acell{display:grid;justify-items:center;gap:4px;padding:8px;border-radius:12px;background:#fdf1dc;border:2px solid var(--line);text-align:center}
+.acell.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.acell b{font-size:14px}.acell div{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.ic{display:block;width:48px;height:48px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 1px rgba(74,47,29,.18))}
+.ic.dot{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8 0 18%,transparent 19%),var(--c);border:2px solid rgba(74,47,29,.25)}
+.cell .ic{width:72px;height:72px}.tray .ic{width:52px;height:52px}.row{grid-template-columns:52px 1fr auto}
+#modal{position:fixed;inset:0;background:rgba(40,24,12,.42);display:grid;place-items:center;padding:16px;z-index:5}
+.sheet{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:18px 20px 16px;position:relative}
+.sheet h2{margin:0 0 6px;font-size:26px;line-height:1.15;text-align:center}
+.sheet p{margin:8px 0}.cen{text-align:center}.sub{color:var(--soft);font-size:15px}.big{font-size:24px;font-weight:700;color:var(--gold)}.foot{font-size:14px;color:var(--soft);white-space:pre-line}
+.x{position:absolute;right:8px;top:6px;width:44px;height:44px;font-size:26px;color:var(--soft)}
+.tabs{display:flex;gap:4px;justify-content:center;margin:0 36px 10px;flex-wrap:wrap}
+.tabs button{padding:6px 14px;border-radius:10px 10px 0 0;font-weight:700;background:#f1dfc2;min-height:42px}
+.tabs button.on{background:var(--red);color:#fff}
+.jar{margin-top:0}.link{color:var(--soft);text-decoration:underline;padding:6px;min-height:36px}
+.list{display:grid}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--line)}
+.row b{display:block;font-size:17px;line-height:1.2}.row small{display:block;color:var(--soft);font-size:13px}.row .price{color:var(--gold);font-weight:700}
+.row.g{grid-template-columns:1fr auto}.row.wish.done b{text-decoration:line-through;opacity:.6}
+.tick{width:34px;height:34px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;color:#4a9a4a;font-weight:700;font-size:22px}
+.coin{color:var(--gold);font-weight:700;font-size:18px}
+.own{font-size:14px;color:var(--soft);font-weight:600}
+.chk{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--gold);cursor:pointer;min-height:40px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cell{display:grid;justify-items:center;gap:2px;padding:8px 4px;border:2px solid var(--line);border-radius:12px;text-align:center}
+.cell b{font-size:14px;line-height:1.2}.cell small{font-size:13px;color:var(--soft)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.chips button{padding:6px 12px;border-radius:999px;border:2px solid var(--line);font-weight:600;min-height:40px}.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pcard{display:grid;justify-items:center;gap:4px;padding:8px;background:#fff;border:2px solid var(--line);border-radius:12px;box-shadow:0 3px 0 rgba(74,47,29,.12);cursor:pointer}
+.pcard img{width:100%;max-width:130px;aspect-ratio:1;background:#fbe9c6;border-radius:10px}.pcard b{font-size:15px;text-align:center}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;font-size:22px;font-weight:700}.qty span{min-width:20px;text-align:center}
+.tot{font-weight:600}.warn{color:var(--red)}
+.btn{background:var(--red);color:#fff;font-weight:700;border-radius:12px;padding:8px 18px;min-height:44px;box-shadow:0 3px 0 #9c2c22}
+.btn:disabled{background:#bfae9c;box-shadow:0 3px 0 #8e7e6e;cursor:default}
+.btn.alt{background:var(--acc);box-shadow:0 3px 0 #a85b18}.btn.ghost{background:none;color:var(--soft);box-shadow:none}.btn.big{font-size:20px;padding:10px 34px}
+.mini{background:#f1dfc2;border-radius:8px;padding:4px 10px;font-weight:600;font-size:14px;min-height:36px}.mini:disabled{opacity:.6}
+.mrow{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:start;padding:10px 4px;border-bottom:2px dashed var(--line);min-height:52px;gap:2px 10px}
+.mrow b{font-size:17px}.mrow small{grid-column:1;color:var(--soft);font-size:13px}.mrow>span{grid-row:1/3;grid-column:2;font-size:22px;color:var(--soft)}
+.prow{grid-template-columns:52px 1fr auto}.prow img{grid-row:1}.prow>span{grid-row:1}.prow>span:nth-of-type(1){grid-column:2;font-size:inherit;color:inherit}.prow>span:nth-of-type(2){grid-column:3}.prow small{display:block}.prow.gone{opacity:.5}
+.mini-pf{width:48px;height:48px;border-radius:10px;background:#fbe9c6}
+.fld{display:grid;grid-template-columns:90px 1fr;gap:8px;align-items:center;margin:8px 0}
+.fld input{font:inherit;font-size:17px;color:var(--ink);background:none;border:0;border-bottom:2px dashed var(--soft);padding:6px 4px;min-height:42px}
+.fld input:focus{outline:none;border-bottom-color:var(--acc)}.fld span{font-weight:600}
+.cert{border:3px double var(--line);border-radius:12px;padding:12px 16px;margin:8px 0}
+.cert-pf{display:block;margin:0 auto;width:120px;height:120px;border-radius:14px;background:#fbe9c6}
+.letter{background:#fffdf6;border:2px solid var(--line);border-radius:10px;padding:14px;white-space:pre-line;margin:8px 0}
+.ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ms div{border:2px solid var(--line);border-radius:10px;text-align:center;padding:6px 2px;font-size:14px}.ms b{display:block;color:var(--gold)}.ms .got{background:#fde9c9;opacity:.65}
+.bigflower{display:grid;place-items:center}.bigflower svg{width:110px;height:110px}
+.bigflower .pt{transform-origin:16px 16px;transform:scale(.4)}.bigflower[data-p="3"] .pt{transform:scale(1)}.bigflower[data-p="3"] ellipse{fill:#f6a7c0}
+.suitcase{width:110px;height:84px;margin:22px auto 10px;border-radius:14px;background:linear-gradient(#c98a4b,#b0743a);position:relative;box-shadow:0 5px 0 #7a4a22}
+.suitcase::before{content:"";position:absolute;left:30px;top:-18px;width:38px;height:20px;border:6px solid #7a4a22;border-bottom:0;border-radius:10px 10px 0 0}
+.suitcase::after{content:"";position:absolute;left:44px;top:30px;width:22px;height:22px;border-radius:50%;background:#f5c330;box-shadow:0 0 0 4px #fff4}
+#away{position:fixed;inset:0;background:rgba(40,24,12,.5);display:grid;place-items:center;z-index:6;padding:16px}
+.awaycard{padding:20px;width:min(420px,100%)}.awaycard h2{text-align:center;margin:0}
+.sheet h3{margin:14px 0 2px;font-size:18px}
+.sheet textarea{width:100%;font:13px/1.4 ui-monospace,monospace;color:var(--ink);background:#fffdf6;border:2px solid var(--line);border-radius:10px;padding:8px;resize:vertical;margin:6px 0;user-select:text}
+.cdot,#cloudDot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#bfae9c;vertical-align:middle}
+.cdot[data-s=cloud],#cloudDot[data-s=cloud]{background:#4a9a4a}.cdot[data-s=denied],#cloudDot[data-s=denied]{background:var(--acc)}
+#cloudDot{position:absolute;left:5px;bottom:5px;border:2px solid var(--paper)}
+.visiting #bar,.visiting #stats,.visiting #tr,.visiting #snackTray,.visiting #arrange{display:none!important}
+#visitBar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 10px 8px 16px;max-width:calc(100% - 16px)}
+#visitBar b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#visitBar small{display:block;color:var(--soft);font-size:13px}
+#vTray{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);width:min(640px,calc(100% - 16px));padding:10px 12px;z-index:3}
+.inl{font-size:13px;color:var(--soft);font-weight:600}
+#toast{position:fixed;left:50%;top:86px;transform:translateX(-50%);padding:8px 18px;border-radius:999px;background:#4a2f1d;color:#fff6e4;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:7;max-width:calc(100% - 24px);text-align:center}
+#toast.on{opacity:1}
+#nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;z-index:9;background:#f6e6bc}
+@media(max-width:640px){
+ #stats{top:auto;bottom:104px;left:8px;width:140px;padding:6px 10px}
+ #bar{gap:0;padding:4px}.ab{width:64px;height:70px}.ab svg{width:34px;height:34px}.ab span{font-size:12.5px;white-space:nowrap;line-height:1.2}#aShop span{white-space:normal;text-align:center}
+ #card{left:8px;top:8px}#pf{width:48px;height:48px}#tr{right:8px;top:8px;gap:4px}.ib{width:52px}
+ #snackTray{bottom:96px}.tray.arr{grid-template-columns:repeat(3,minmax(0,1fr));max-height:22vh;gap:6px}.acell{padding:4px;gap:2px}.acell .ic{width:34px;height:34px}.acell b{font-size:12.5px}.acell .mini{padding:2px 7px;min-height:32px;font-size:13px}#arrange .trayhd{font-size:14px}.tray{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="cv" aria-label="กรงแฮมสเตอร์ แตะที่น้องเพื่อลูบหัว ลากเพื่อหมุนมุมมอง"></canvas>
+
+<button id="card" class="paper" aria-label="น้องทั้งหมด"><img id="pf" alt=""><span id="cloudDot" data-s="wait"></span><div><div id="nm"></div><div id="hearts"></div><div id="tagl" hidden></div></div></button>
+<div id="stats" class="paper"></div>
+
+<div id="tr">
+ <button class="ib paper" id="bMail" aria-label="จดหมายน้อง"><svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="19" rx="3" fill="#fff" stroke="#c0503f" stroke-width="2"/><path d="M4 9l12 9 12-9" fill="none" stroke="#c0503f" stroke-width="2"/><path d="M16 22s-4-2.5-4-5a2 2 0 0 1 4-1 2 2 0 0 1 4 1c0 2.5-4 5-4 5z" fill="#d8473a"/></svg><small>จดหมาย</small><span class="badge" id="mailN"></span></button>
+ <button class="ib paper" id="bFlower" aria-label="ดอกไม้ประจำวัน"><svg id="flower" data-p="0" viewBox="0 0 32 32"><path d="M16 30V18" stroke="#5a9a3a" stroke-width="2.5"/><ellipse cx="11" cy="25" rx="4" ry="2" fill="#6aa84f" transform="rotate(-30 11 25)"/><g class="pt"><ellipse cx="16" cy="9" rx="3.4" ry="5" fill="#f5c330"/><ellipse cx="16" cy="23" rx="3.4" ry="5" fill="#f5c330"/><ellipse cx="9" cy="16" rx="5" ry="3.4" fill="#f5c330"/><ellipse cx="23" cy="16" rx="5" ry="3.4" fill="#f5c330"/><ellipse cx="11" cy="11" rx="3.4" ry="4.6" fill="#f5c330" transform="rotate(-45 11 11)"/><ellipse cx="21" cy="21" rx="3.4" ry="4.6" fill="#f5c330" transform="rotate(-45 21 21)"/><ellipse cx="21" cy="11" rx="3.4" ry="4.6" fill="#f5c330" transform="rotate(45 21 11)"/><ellipse cx="11" cy="21" rx="3.4" ry="4.6" fill="#f5c330" transform="rotate(45 11 21)"/></g><circle cx="16" cy="16" r="4" fill="#8a5a32"/></svg><small>ดอกไม้</small></button>
+ <button class="ib paper" id="bMenu" aria-label="เมนู"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20" stroke="#6b4a33" stroke-width="3" stroke-linecap="round"/></svg><small>เมนู</small></button>
+</div>
+
+<div id="bar" class="paper">
+ <button class="ab" id="aFood"><svg viewBox="0 0 40 40"><path d="M6 16h28l-3 16a4 4 0 0 1-4 3H13a4 4 0 0 1-4-3z" fill="#fff" stroke="#d8473a" stroke-width="2"/><ellipse cx="20" cy="16" rx="14" ry="4" fill="#3b2a20"/><g fill="#e9e1cf"><ellipse cx="14" cy="14" rx="2.4" ry="1.2"/><ellipse cx="21" cy="13" rx="2.4" ry="1.2"/><ellipse cx="27" cy="15" rx="2.4" ry="1.2"/></g><circle cx="20" cy="26" r="3" fill="#f0b43a"/></svg><span>ให้อาหาร</span></button>
+ <button class="ab" id="aWater"><svg viewBox="0 0 40 40"><path d="M12 8h14l2 6v18a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V14z" fill="#fff" stroke="#3a7fc4" stroke-width="2"/><path d="M11 20h18v12a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z" fill="#8cc8f0"/><path d="M28 14c5 0 5 10 0 10" fill="none" stroke="#3a7fc4" stroke-width="2"/></svg><span>ให้น้ำ</span></button>
+ <button class="ab" id="aSnack"><svg viewBox="0 0 40 40"><rect x="5" y="16" width="30" height="18" rx="5" fill="#fff" stroke="#d8473a" stroke-width="2"/><circle cx="13" cy="15" r="6" fill="#e6a45a"/><circle cx="22" cy="13" r="6" fill="#c98a4b"/><circle cx="29" cy="16" r="5" fill="#f0c48a"/><g fill="#d8473a"><circle cx="12" cy="25" r="1.6"/><circle cx="20" cy="25" r="1.6"/><circle cx="28" cy="25" r="1.6"/></g></svg><span>ขนม</span><span class="badge" id="snackN"></span></button>
+ <button class="ab" id="aClean"><svg viewBox="0 0 40 40"><path d="M24 4l-6 18" stroke="#8a5a32" stroke-width="3" stroke-linecap="round"/><path d="M12 22h14l2 12H8z" fill="#f0c048" stroke="#a87b1e" stroke-width="2"/><path d="M13 27v6M18 27v6M23 27v6" stroke="#a87b1e" stroke-width="1.5"/></svg><span>เก็บกวาด</span></button>
+ <button class="ab" id="aShop"><svg viewBox="0 0 40 40"><path d="M11 9h18v4H11z" fill="#d8473a"/><path d="M10 13h20v18a5 5 0 0 1-5 5H15a5 5 0 0 1-5-5z" fill="#eef7fb" stroke="#9fb8c4" stroke-width="2"/><circle cx="20" cy="26" r="6" fill="#f0b43a" stroke="#b5661a" stroke-width="2"/></svg><span>ร้านค้า <b id="coins">0</b></span></button>
+</div>
+
+<div id="snackTray" class="paper" hidden></div>
+<div id="visitBar" class="paper" hidden><div><b id="vbName"></b><small>แตะน้องเพื่อลูบหัว</small></div><button class="btn alt" id="vbSnack">ฝากขนม</button><button class="btn" id="vbHome">กลับบ้าน</button></div>
+<div id="vTray" class="paper" hidden></div>
+<div id="arrange" class="paper" hidden></div>
+<div id="modal" hidden><div class="sheet paper" role="dialog" aria-modal="true"><button class="x" id="mX" aria-label="ปิด">×</button><div id="mB"></div></div></div>
+<div id="away" hidden></div>
+<div id="toast" role="status"></div>
+<div id="nogl" hidden><p>เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่น หรือเปิดการเร่งกราฟิกในการตั้งค่า</p></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/data.js?v=12"></script>
+<script src="js/state.js?v=12"></script>
+<script src="js/scene.js?v=12"></script>
+<script src="js/game.js?v=12"></script>
+<script src="js/cloud.js?v=12"></script>
+<script src="js/visit.js?v=12"></script>
+</body>
+</html>
