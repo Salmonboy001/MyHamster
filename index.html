@@ -156,6 +156,116 @@ img.snap{display:block;width:min(100%,340px);margin:6px auto 10px;border-radius:
 </style>
 </head>
 <body>
+<!-- ===== loading screen: shown instantly, before three.js and the game scripts arrive ===== -->
+<style>
+#ld{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(circle at 50% 38%,#fff6e2 0,#fde7c3 55%,#f6d3a0 100%);transition:opacity .6s ease,transform .6s ease}
+#ld.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#ld::before{content:'';position:absolute;inset:-40px;background-image:radial-gradient(#f3c98f 3px,transparent 3.5px),radial-gradient(#ffe0b0 3px,transparent 3.5px);
+ background-size:46px 46px;background-position:0 0,23px 23px;opacity:.55;animation:lddots 18s linear infinite}
+@keyframes lddots{to{transform:translate(46px,46px)}}
+.ldbox{position:relative;display:grid;justify-items:center;gap:6px;padding:16px;text-align:center;width:min(420px,92vw)}
+.ldstage{position:relative;width:min(260px,64vw);aspect-ratio:1}
+.ldstage svg{width:100%;height:100%;overflow:visible}
+.ldspin{transform-origin:120px 120px;animation:ldspin 1.1s linear infinite}
+@keyframes ldspin{to{transform:rotate(360deg)}}
+.ldham{animation:ldbob .28s ease-in-out infinite alternate;transform-origin:120px 190px}
+@keyframes ldbob{to{transform:translateY(-4px) rotate(-2deg)}}
+.ldleg{animation:ldleg .28s ease-in-out infinite alternate}.ldleg.b{animation-delay:-.14s}
+@keyframes ldleg{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
+.ldear{transform-origin:150px 140px;animation:ldear 2.4s ease-in-out infinite}
+@keyframes ldear{0%,86%,100%{transform:rotate(0)}91%{transform:rotate(-14deg)}}
+.ldeye{transform-origin:162px 160px;animation:ldblink 3.2s infinite}
+@keyframes ldblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.ldfloat{position:absolute;font-size:22px;opacity:0;animation:ldfloat 3.6s ease-in infinite}
+@keyframes ldfloat{0%{opacity:0;transform:translateY(20px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-120px) scale(1.1) rotate(25deg)}}
+.ldtitle{font:700 clamp(26px,7.4vw,36px)/1.15 Mali,system-ui,sans-serif;color:#4a2f1d;margin:2px 0 0;letter-spacing:.5px}
+.ldtitle span{display:inline-block;animation:ldjump 1.8s ease-in-out infinite}
+@keyframes ldjump{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-7px)}}
+.ldsub{font:600 15px Mali,system-ui,sans-serif;color:#8a6a52;min-height:22px;transition:opacity .3s}
+.ldbar{position:relative;width:min(280px,76vw);height:18px;border-radius:12px;background:#fffaf0;border:2px solid #e6d3b8;box-shadow:0 4px 0 rgba(74,47,29,.15);margin-top:6px}
+.ldbar i{position:absolute;left:3px;top:3px;bottom:3px;width:0;border-radius:8px;background:repeating-linear-gradient(-45deg,#f0a040 0 8px,#f5b65a 8px 16px);animation:ldstripe .8s linear infinite;transition:width .25s ease}
+@keyframes ldstripe{to{background-position:22px 0}}
+.ldbar b{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;left:0;transition:left .25s ease;font-size:20px;line-height:26px}
+#ldGo{font:700 20px Mali,system-ui,sans-serif;color:#fff;background:#d8473a;border:0;border-radius:999px;padding:12px 30px;margin-top:8px;box-shadow:0 5px 0 #a8322a;cursor:pointer;animation:ldpulse 1.3s ease-in-out infinite}
+#ldGo:active{transform:translateY(3px);box-shadow:0 2px 0 #a8322a}
+@keyframes ldpulse{50%{transform:scale(1.06)}}
+.ldfoot{font:500 12px Mali,system-ui,sans-serif;color:#b0906f;margin-top:4px}
+@media (prefers-reduced-motion:reduce){#ld *,#ld::before{animation-duration:0s!important;animation-iteration-count:1!important}}
+</style>
+<div id="ld" role="status" aria-live="polite">
+ <div class="ldbox">
+  <div class="ldstage">
+   <span class="ldfloat" style="left:8%;top:62%;animation-delay:0s">🌻</span>
+   <span class="ldfloat" style="left:84%;top:58%;animation-delay:1.2s">💛</span>
+   <span class="ldfloat" style="left:14%;top:24%;animation-delay:2.4s">✨</span>
+   <span class="ldfloat" style="left:78%;top:20%;animation-delay:1.8s">🌰</span>
+   <svg viewBox="0 0 240 240" aria-hidden="true">
+    <defs>
+     <radialGradient id="ldfur" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd27a"/><stop offset=".6" stop-color="#f6a93b"/><stop offset="1" stop-color="#e48a24"/></radialGradient>
+     <radialGradient id="ldbel" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f7e8d2"/></radialGradient>
+    </defs>
+    <ellipse cx="120" cy="228" rx="70" ry="8" fill="#c99a62" opacity=".35"/>
+    <!-- wheel stand -->
+    <path d="M120 120 L82 226 M120 120 L158 226" stroke="#b5661a" stroke-width="7" stroke-linecap="round"/>
+    <!-- wheel -->
+    <circle cx="120" cy="120" r="100" fill="#fff6e6" stroke="#d8473a" stroke-width="9"/>
+    <circle cx="120" cy="120" r="90" fill="none" stroke="#f3b0a6" stroke-width="2"/>
+    <g class="ldspin" stroke="#e8786b" stroke-width="3.5" stroke-linecap="round">
+     <path d="M120 30v180M30 120h180M56 56l128 128M184 56L56 184"/>
+     <g fill="#d8473a" stroke="none"><circle cx="120" cy="25" r="4"/><circle cx="120" cy="215" r="4"/><circle cx="25" cy="120" r="4"/><circle cx="215" cy="120" r="4"/></g>
+    </g>
+    <circle cx="120" cy="120" r="12" fill="#d8473a"/><circle cx="120" cy="120" r="5" fill="#fff6e6"/>
+    <!-- hamster running inside -->
+    <g class="ldham">
+     <g class="ldleg"><ellipse cx="96" cy="207" rx="9" ry="5" fill="#f6aaa2"/><ellipse cx="146" cy="207" rx="9" ry="5" fill="#f6aaa2"/></g>
+     <g class="ldleg b"><ellipse cx="108" cy="208" rx="9" ry="5" fill="#f19a92"/><ellipse cx="134" cy="208" rx="9" ry="5" fill="#f19a92"/></g>
+     <path d="M70 178c0-30 24-48 54-48s50 16 50 46c0 20-16 30-52 30s-52-8-52-28z" fill="url(#ldfur)"/>
+     <path d="M120 206c-22 0-34-6-34-18 0-14 18-20 38-20 22 0 42 6 48 20-4 12-24 18-52 18z" fill="url(#ldbel)"/>
+     <path d="M98 142c6-4 12-5 16-4M100 150c6-3 11-3 15-2M104 134c5-3 9-3 13-2" stroke="#d98420" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".7"/>
+     <g class="ldear"><ellipse cx="150" cy="138" rx="12" ry="11" fill="#f0a040"/><ellipse cx="151" cy="139" rx="7" ry="6.5" fill="#f6b3a8"/></g>
+     <ellipse cx="96" cy="136" rx="10" ry="9.5" fill="#e89432"/><ellipse cx="96" cy="137" rx="5.5" ry="5" fill="#f2aaa0"/>
+     <path d="M140 178c8-2 22-4 32 0" stroke="#f7e8d2" stroke-width="10" stroke-linecap="round"/>
+     <g class="ldeye"><ellipse cx="162" cy="160" rx="8" ry="9" fill="#2a1a12"/><circle cx="165" cy="156.5" r="3.2" fill="#fff"/><circle cx="159.5" cy="163" r="1.4" fill="#fff"/></g>
+     <ellipse cx="164" cy="176" rx="8" ry="5" fill="#ff9e9e" opacity=".55"/>
+     <ellipse cx="177" cy="168" rx="3.6" ry="3" fill="#f17a86"/>
+     <path d="M171 174q3 4 6 0" stroke="#7a3d2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+     <path d="M180 166l14-3M180 170l14 1" stroke="#c9a07a" stroke-width="1.2" stroke-linecap="round"/>
+     <ellipse cx="160" cy="190" rx="7" ry="5" fill="#f6aaa2"/>
+    </g>
+   </svg>
+  </div>
+  <h1 class="ldtitle" id="ldT"></h1>
+  <div class="ldsub" id="ldS">กำลังเปิดประตูบ้าน...</div>
+  <div class="ldbar" id="ldBar"><i id="ldI"></i><b id="ldB">🌻</b></div>
+  <div class="ldfoot">เกมเลี้ยงแฮมสเตอร์ 3D</div>
+ </div>
+</div>
+<script>
+(function(){
+ // greet a returning player by their pet's name
+ var nm='ลักกี้';try{var s=JSON.parse(localStorage.getItem('lucky-hamster-v2')||'null');if(s&&s.pets&&s.pets.length){var p=s.pets[s.cur|0]||s.pets[0];if(p&&p.name&&!p.gone)nm=p.name}}catch(e){}
+ var title='บ้านของ'+nm;var parts=title.match(/[^\u0E31\u0E34-\u0E3A\u0E47-\u0E4E][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g)||[title]; // keep Thai vowels and tone marks with their letter
+ document.getElementById('ldT').innerHTML=parts.map(function(c,i){return '<span style="animation-delay:'+(i*.06)+'s">'+(c===' '?'&nbsp;':c.replace(/[<>&]/g,''))+'</span>'}).join('');
+ var tips=[nm+'กำลังตื่นนอน...','กำลังเกลี่ยขี้เลื่อยนุ่มๆ...','เติมเมล็ดทานตะวันลงชาม...','เปลี่ยนน้ำในขวดให้สดชื่น...','ปัดฝุ่นวงล้อให้วิ่งลื่นๆ...','ปูที่นอนให้'+nm+'...'];
+ var ti=0,sub=document.getElementById('ldS'),tt=setInterval(function(){sub.style.opacity=0;setTimeout(function(){if(done)return;ti=(ti+1)%tips.length;sub.textContent=tips[ti];sub.style.opacity=1},300)},1700);
+ sub.textContent=tips[0];
+ // progress: three.js is the one big file, so creep toward 45% while it downloads, then step per game script
+ var SCRIPTS=11,n=0,shown=0,target=4,done=false,I=document.getElementById('ldI'),B=document.getElementById('ldB');
+ function draw(){shown+=(target-shown)*.18;var w=Math.min(100,shown);I.style.width='calc('+w+'% - 6px)';B.style.left=w+'%';if(!done)requestAnimationFrame(draw)}
+ requestAnimationFrame(draw);
+ var creep=setInterval(function(){if(n===0&&target<45)target+=1.2},120);
+ window.LD=function(){n++;target=Math.max(target,45+n/SCRIPTS*50)};
+ window.ldReady=function(){if(done)return;done=true;clearInterval(creep);target=100;I.style.width='calc(100% - 6px)';B.style.left='100%';
+  setTimeout(function(){clearInterval(tt);sub.style.opacity=1;sub.textContent=nm+'รออยู่ข้างในแล้ว!';
+   var bar=document.getElementById('ldBar'),b=document.createElement('button');b.id='ldGo';b.textContent='เข้าบ้าน'+nm;bar.replaceWith(b);
+   b.onclick=function(){try{if(typeof sndWake==='function'&&S.sound)sndWake();if(typeof SFX!=='undefined')SFX.squeak()}catch(e){}var ld=document.getElementById('ld');ld.classList.add('out');setTimeout(function(){ld.remove()},650)};
+   b.focus()},350)};
+ // if the game can't start (no WebGL), still let the player through to see the message
+ addEventListener('load',function(){setTimeout(function(){window.ldReady()},2500)});
+})();
+</script>
+
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="cv" aria-label="กรงแฮมสเตอร์ แตะที่น้องเพื่อลูบหัว ลากเพื่อหมุนมุมมอง"></canvas>
 
@@ -190,17 +300,17 @@ img.snap{display:block;width:min(100%,340px);margin:6px auto 10px;border-radius:
 <div id="toast" role="status"></div>
 <div id="nogl" hidden><p>เครื่องนี้เปิดภาพ 3D ไม่ได้ ลองเปิดด้วยเบราว์เซอร์อื่น หรือเปิดการเร่งกราฟิกในการตั้งค่า</p></div>
 
-<script src="lib/three.min.js"></script>
-<script src="js/data.js?v=40"></script>
-<script src="js/state.js?v=40"></script>
-<script src="js/scene.js?v=40"></script>
-<script src="js/fx.js?v=40"></script>
-<script src="js/wear.js?v=40"></script>
-<script src="js/sound.js?v=40"></script>
-<script src="js/extras.js?v=40"></script>
-<script src="js/game.js?v=40"></script>
-<script src="js/cloud.js?v=40"></script>
-<script src="js/visit.js?v=40"></script>
-<script src="js/minigame.js?v=40"></script>
+<script src="lib/three.min.js" onload="LD()"></script>
+<script src="js/data.js?v=41" onload="LD()"></script>
+<script src="js/state.js?v=41" onload="LD()"></script>
+<script src="js/scene.js?v=41" onload="LD()"></script>
+<script src="js/fx.js?v=41" onload="LD()"></script>
+<script src="js/wear.js?v=41" onload="LD()"></script>
+<script src="js/sound.js?v=41" onload="LD()"></script>
+<script src="js/extras.js?v=41" onload="LD()"></script>
+<script src="js/game.js?v=41" onload="LD()"></script>
+<script src="js/cloud.js?v=41" onload="LD()"></script>
+<script src="js/visit.js?v=41" onload="LD()"></script>
+<script src="js/minigame.js?v=41" onload="LD()"></script>
 </body>
 </html>

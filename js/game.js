@@ -376,6 +376,7 @@ function overlay(dt){
 /* ---------- loop ---------- */
 let last=performance.now(),slow=0,saveT=0,digT=0;
 function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(!frame.ok){frame.ok=1;window.ldReady&&setTimeout(ldReady,150)}
  const p=cur();
  if(PHOTO&&p){simulate(p,dt/3600,true);photoTick(dt);syncWorld(p,dt);saveT+=dt;if(saveT>5){saveT=0;save()}}
  else if(MG){simulate(MG.p,dt/3600,true);mgTick(dt);if(MG)syncWorld(MG.p,dt);saveT+=dt;if(saveT>5){saveT=0;save()}}
