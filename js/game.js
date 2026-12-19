@@ -46,10 +46,15 @@ function decide(p){
  if(r<.36&&own.bridge&&own.bridge.on){const sp=spot(p,'bridge',-1.2,0);goTo(sp.x,sp.z,'bridge');return}
  if(r<.4&&own.ball&&own.ball.on){goTo(ball.x-.35,ball.z,'ball');return}
  if(r<.46&&own.tunnel&&own.tunnel.on){const sp=spot(p,'tunnel',-.9,0);goTo(sp.x,sp.z,'tunnel');return}
- if(r<.55){setSt('dig',rnd(2,3));return}
- if(r<.65){setSt('groom',rnd(2,3.5));return}
- if(r<.74){setSt('look',rnd(1.6,2.6));return}
- if(r<.84){setSt('idle',rnd(1.5,3));return}
+ if(r<.5){setSt('dig',rnd(2,3));return}
+ if(r<.57){setSt('groom',rnd(2,3.5));return}
+ if(r<.64){setSt('look',rnd(1.6,2.6));return}
+ if(r<.72){setSt('idle',rnd(1.5,3));return}
+ if(r<.76){setSt('wave',2.2);say(pick(['ฮัลโหล~','หวัดดีจ้า!','มาเล่นกันมั้ย']),1.8);return}
+ if(r<.8){setSt('beg',2.4);say(pick(['ขอขนมหน่อยน้า','งุ้ยๆ','มองอะไรจ๊ะ']),1.8);return}
+ if(r<.84&&s.fun>40){setSt('roll',2.1);say(pick(['กลิ้งๆ~','วี้~']),1.6);return}
+ if(r<.87&&s.fun>70){setSt('happy',1.6);return}
+ if(r<.9&&ham.energy<60){setSt('yawn',1.7);say('ฮ้าววว~',1.4);return}
  wander();
 }
 function arrive(p){
@@ -108,7 +113,7 @@ function pet(){
  if(p.sulk===1){say(pick(LINES.sulk));ham.ang+=Math.PI;setSt('sulk',2.5);return}
  ham.petLog=ham.petLog.filter(t=>now-t<8);ham.petLog.push(now);
  if(ham.petLog.length>8&&p.sulk!==2){say(pick(LINES.annoyed));wander();return}
- fx('heart',hamPos().add(new T.Vector3(0,.95,0)),{n:2});ham.stand=.9;beep(700+Math.random()*200,.07,'triangle');
+ fx('heart',hamPos().add(new T.Vector3(0,.95,0)),{n:2});if(Math.random()<.3&&!p.sick&&p.sulk!==2)setSt('happy',1.4);else ham.stand=.9;beep(700+Math.random()*200,.07,'triangle');
  p.s.fun=clamp(p.s.fun+6,0,100);d.pets++;
  if(p.sulk===2){p.sulkPets++;say(p.sulkPets>=5?'หายงอนแล้ว! รักนะ':'อีก '+(5-p.sulkPets)+' ครั้งน้า',2);if(p.sulkPets>=5){p.sulk=0;addXp(p,2);chime()}}
  else if(p.sick){if(p.s.hunger>50&&p.s.thirst>50){p.sickPets++;if(p.sickPets>=3){p.sick=false;p.neglectH=0;say('หายป่วยแล้ว ขอบคุณน้า!',3);chime()}else say('ค่อยยังชั่วขึ้นนิดนึง',2)}else say('หิว... ขอข้าวกับน้ำก่อนน้า',2.5)}
@@ -229,7 +234,7 @@ function flower(){const k=dayKey(),done=S.flowerDay===k;
  <div class="ms">${STREAK_MS.map(([n,c])=>`<div class="${S.streak.ms[n]?'got':''}">${n} วัน<b>${c}</b></div>`).join('')}</div>`)}
 /* menu */
 function menu(){const p=cur(),left=today(p).wishes.filter(w=>!w.done).length;
- const rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ขนฟูเต็มที่)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
+ const rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ภาพคมที่สุด)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
  openModal(`<h2>${esc(p.name)}</h2><p class="cen sub">${titleOf(p)} · อยู่ด้วยกัน ${daysWith(p)} วัน · ${SPECIES[p.sp].n}${SPECIES[p.sp].cols[p.col].n}</p><div class="list">${rows.map(([k,t,s])=>`<button class="mrow" data-m="${k}"><b>${t}</b><small>${s}</small><span>›</span></button>`).join('')}</div><div class="cen"><button class="btn ghost" data-close>ปิดเมนู</button></div>`);
  MB.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>({letter,arrange:()=>{closeModal();startArrange()},pets:petList,away:awayAsk,guide:()=>guide('coin'),sound:()=>{S.sound=!S.sound;save();menu()},fx:()=>{S.fx=S.fx===false;save();menu()},quality:()=>{S.quality=quality()==='high'?'normal':'high';save();applyQuality();menu()},rename,reset:resetAsk,save:()=>savePanel(),friends:()=>friendsPanel()})[b.dataset.m]())}
 function applyQuality(){R.setPixelRatio(Math.min(devicePixelRatio||1,quality()==='high'?2:1.5));needFit=true;for(const k in portraitCache)delete portraitCache[k];hamKey='';const p=viewPet();if(p)setHam(p);pfKey='';ui();toast('คุณภาพภาพ: '+(quality()==='high'?'สูง':'ปกติ'))}
@@ -324,7 +329,7 @@ function syncWorld(p,dt){
  const H=W.ham;H.g.visible=!hamHidden();
  const st=ham.st;let ta=ham.ang;
  if(st==='walk')ta=Math.atan2(ham.tx-ham.x,ham.tz-ham.z);else if(st==='eat')ta=Math.atan2(W.bowlPos.x-ham.x,W.bowlPos.z-ham.z);else if(st==='drink')ta=Math.atan2(W.bottlePos.x-ham.x,W.bottlePos.z-ham.z);
- else if(st==='look'||st==='nibble'||st==='stretch'||ham.stand>0)ta=Math.atan2(cam.position.x-ham.x,cam.position.z-ham.z);else if(st==='run')ta=(p.cage.items.wheel.r||0)+Math.PI/2;
+ else if(st==='look'||st==='nibble'||st==='stretch'||st==='wave'||st==='beg'||st==='happy'||st==='yawn'||ham.stand>0)ta=Math.atan2(cam.position.x-ham.x,cam.position.z-ham.z);else if(st==='run')ta=(p.cage.items.wheel.r||0)+Math.PI/2;
  const dA=Math.atan2(Math.sin(ta-ham.ang),Math.cos(ta-ham.ang));ham.ang+=dA*Math.min(1,dt*(st==='run'?30:8));H.g.rotation.y=ham.ang;
  if(st==='run'){const w=spot(p,'wheel');H.g.position.set(w.x,FY+.22,w.z)}
  else if(st==='swing'&&W.swingSeat){const v=W.swingSeat.getWorldPosition(new T.Vector3());W.cage.worldToLocal(v);H.g.position.set(v.x,v.y+.03,v.z);H.g.rotation.x=W.swing.rotation.x;ham.ang=(p.cage.items.swing.r||0);H.g.rotation.y=ham.ang}
