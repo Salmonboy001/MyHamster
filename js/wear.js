@@ -1,0 +1,79 @@
+/* ---------- outfits & accessories ---------- */
+const WEAR=[
+ {id:'bow',slot:'head',n:'โบว์ลายจุด',p:40},
+ {id:'party',slot:'head',n:'หมวกปาร์ตี้',p:50},
+ {id:'beret',slot:'head',n:'หมวกเบเร่ต์',p:60},
+ {id:'flower',slot:'head',n:'มงกุฎดอกไม้',p:75},
+ {id:'strawhat',slot:'head',n:'หมวกฟาง',p:90},
+ {id:'crown',slot:'head',n:'มงกุฎทอง',p:150},
+ {id:'glasses',slot:'face',n:'แว่นกลม',p:45},
+ {id:'shades',slot:'face',n:'แว่นกันแดด',p:60},
+ {id:'hearts',slot:'face',n:'แว่นหัวใจ',p:75},
+ {id:'bowtie',slot:'neck',n:'โบว์หูกระต่าย',p:35},
+ {id:'bell',slot:'neck',n:'ปลอกคอกระดิ่ง',p:40},
+ {id:'scarf',slot:'neck',n:'ผ้าพันคอ',p:55},
+ {id:'cape',slot:'neck',n:'ผ้าคลุมฮีโร่',p:110}];
+const WEAR_BY=Object.fromEntries(WEAR.map(w=>[w.id,w]));
+const SLOT_N={head:'หัว',face:'หน้า',neck:'คอ'};
+const wearOf=p=>{const w=(p&&p.wear)||{},o={};for(const s in SLOT_N)if(WEAR_BY[w[s]]&&WEAR_BY[w[s]].slot===s)o[s]=w[s];return o};
+const wearKey=p=>Object.values(wearOf(p)).sort().join(',');
+
+const NECK_Y=-.18;
+function neckRadii(y){const a=hHit(new T.Vector3(2,y,0),new T.Vector3(-1,0,0)),b=hHit(new T.Vector3(0,y,2),new T.Vector3(0,0,-1)),c=hHit(new T.Vector3(0,y,-2),new T.Vector3(0,0,1));
+ return{rx:a?a.p.x:.48,zf:b?b.p.z:.44,zb:c?-c.p.z:.44}}
+function dotsTex(bg,fg,n){return ctex(128,64,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.fillStyle=fg;for(let i=0;i<(n||10);i++){c.beginPath();c.arc((i*29)%w+(i%2)*14,10+(i%3)*22,5,0,7);c.fill()}})}
+function heartShape(s){const h=new T.Shape();h.moveTo(0,-s*.9);h.bezierCurveTo(-s*1.3,-s*.1,-s*.9,s*.95,0,s*.4);h.bezierCurveTo(s*.9,s*.95,s*1.3,-s*.1,0,-s*.9);return h}
+/* builds one accessory in the hamster's face-group space (origin = body centre) */
+function wearObj(id){const g=new T.Group();
+ switch(id){
+ case 'bow':{const m=mat('#fff',{map:dotsTex('#e8494f','#fff',12),roughness:.5}),r=mat('#d83a40',{roughness:.5}),b=put(g,new T.Group(),.17,.35,.06);b.rotation.set(-.2,0,-.45);
+  [-1,1].forEach(s=>{const l=put(b,sph(m,.085,.06,.035),s*.075,0,0);l.rotation.z=s*.35});put(b,sph(r,.035,.032,.03));break}
+ case 'party':{const t=ctex(128,128,(c,w,h)=>{c.fillStyle='#5aa0e8';c.fillRect(0,0,w,h);['#f5c330','#e8574a','#fff'].forEach((col,i)=>{c.fillStyle=col;for(let y=i*14;y<h;y+=42)c.fillRect(0,y,w,8)})});
+  const k=put(g,new T.Group(),.04,.385,0);k.rotation.z=-.22;put(k,new T.Mesh(new T.ConeGeometry(.1,.27,28),mat('#fff',{map:t,roughness:.5})),0,.12,0);put(k,sph(mat('#ffffff',{roughness:.9}),.04),0,.27,0);
+  const rim=put(k,new T.Mesh(new T.TorusGeometry(.1,.018,8,24),mat('#f5c330',{roughness:.6})),0,-.01,0);rim.rotation.x=Math.PI/2;break}
+ case 'beret':{const m=mat('#c9404a',{roughness:.9}),k=put(g,new T.Group(),-.03,.4,.02);k.rotation.set(-.12,0,.28);put(k,sph(m,.21,.055,.2));put(k,cyl(.02,.02,.04,m),0,.06,0);break}
+ case 'flower':{const k=put(g,new T.Group(),0,.355,.03);k.rotation.x=-.16;const r=put(k,new T.Mesh(new T.TorusGeometry(.19,.018,8,36),mat('#5f9a52',{roughness:.7})));r.rotation.x=Math.PI/2;
+  const cols=['#f6b7cf','#fff6e0','#f5c330','#e8a0e0','#ffffff','#f6b7cf','#f5c330'];
+  cols.forEach((c,i)=>{const a=Math.PI*(.05+i/6*.9),f=put(k,new T.Group(),Math.cos(a)*.19,.012,Math.sin(a)*.19);f.lookAt(Math.cos(a)*2,.6,Math.sin(a)*2);
+   for(let j=0;j<5;j++){const q=j/5*Math.PI*2;put(f,sph(mat(c,{roughness:.6}),.026,.026,.01),Math.cos(q)*.026,Math.sin(q)*.026,0)}put(f,sph(mat('#f3b93a'),.016,.016,.012),0,0,.006)});
+  for(let i=0;i<6;i++){const a=Math.PI*(1.1+i/5*.8),l=put(k,sph(mat('#6aa84f'),.035,.012,.02),Math.cos(a)*.19,0,Math.sin(a)*.19);l.rotation.y=-a}break}
+ case 'strawhat':{const st=ctex(256,64,(c,w,h)=>{c.fillStyle='#e8c77a';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=6){c.fillStyle=x%12?'rgba(160,110,40,.25)':'rgba(255,240,200,.3)';c.fillRect(x,0,3,h)}}),m=mat('#fff',{map:st,roughness:.85});
+  const k=put(g,new T.Group(),0,.395,0);k.rotation.set(-.1,0,.08);put(k,cyl(.36,.36,.016,m));put(k,cyl(.15,.17,.12,m),0,.065,0);put(k,sph(m,.15,.04,.15),0,.125,0);
+  put(k,cyl(.172,.172,.03,mat('#e8574a',{roughness:.6}),true),0,.02,0);const f=put(k,new T.Group(),.16,.03,.06);for(let j=0;j<5;j++){const q=j/5*Math.PI*2;put(f,sph(mat('#fff'),.022,.022,.01),Math.cos(q)*.022,Math.sin(q)*.022,0)}put(f,sph(M.yellow,.013),0,0,.006);f.rotation.y=.9;break}
+ case 'crown':{const k=put(g,new T.Group(),0,.39,0);k.rotation.z=.12;const gm=M.gold;put(k,cyl(.12,.12,.07,gm,true));
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;put(k,new T.Mesh(new T.ConeGeometry(.03,.07,8),gm),Math.cos(a)*.115,.065,Math.sin(a)*.115);put(k,sph(gm,.014),Math.cos(a)*.115,.105,Math.sin(a)*.115)}
+  ['#e8494f','#5aa0e8','#6ac27a'].forEach((c,i)=>{const a=Math.PI/2+(i-1)*.7;put(k,sph(mat(c,{roughness:.15,metalness:.2}),.018,.018,.01),Math.cos(a)*.122,0,Math.sin(a)*.122).lookAt(Math.cos(a)*2,0,Math.sin(a)*2)});break}
+ case 'glasses':case 'shades':case 'hearts':{const fr=mat(id==='glasses'?'#6b3f2a':id==='shades'?'#222222':'#e8494f',{roughness:.35});
+  const lens=id==='shades'?new T.MeshPhysicalMaterial({color:'#1c1c26',roughness:.08,clearcoat:1,transparent:true,opacity:.92}):id==='hearts'?new T.MeshStandardMaterial({color:'#ff8fb0',transparent:true,opacity:.55,roughness:.1}):new T.MeshStandardMaterial({color:'#e8f6ff',transparent:true,opacity:.18,roughness:.05});
+  const L=[-1,1].map(s=>{const e=onBody(put(g,new T.Group()),s*.155,.045,.04);
+   if(id==='hearts'){const hs=heartShape(.075);put(e,new T.Mesh(new T.ShapeGeometry(hs),lens),0,0,.002);const fl=new T.Mesh(new T.ExtrudeGeometry(heartShape(.085),{depth:.012,bevelEnabled:false}),fr);fl.position.z=-.006;e.add(fl)}
+   else{const r=put(e,new T.Mesh(new T.TorusGeometry(id==='shades'?.078:.075,.011,8,30),fr));if(id==='shades')r.scale.y=.82;const ln=put(e,new T.Mesh(new T.CircleGeometry(.072,30),lens),0,0,-.002);if(id==='shades')ln.scale.y=.82}
+   return e});
+  const a=L[0].position,b=L[1].position,br=put(g,cyl(.008,.008,b.x-a.x-.13,fr),0,(a.y+b.y)/2+.02,(a.z+b.z)/2+.01);br.rotation.z=Math.PI/2;
+  if(id==='shades')[-1,1].forEach(s=>put(g,sph(mat('#ffffff',{transparent:true,opacity:.7}),.018,.01,.004),s*.155-.03,.075,a.z+.03));break}
+ case 'bowtie':{const m=mat('#fff',{map:dotsTex('#2f5fa8','#f5c330',10),roughness:.5}),e=onBody(put(g,new T.Group()),0,NECK_Y+.03,.01);
+  [-1,1].forEach(s=>{const l=put(e,new T.Mesh(new T.ConeGeometry(.055,.1,4),m),s*.05,0,.01);l.rotation.z=s*Math.PI/2;l.scale.z=.45});put(e,sph(mat('#24488a'),.026,.024,.02),0,0,.02);break}
+ case 'bell':case 'scarf':case 'cape':{const y=id==='scarf'?NECK_Y+.01:NECK_Y,R0=neckRadii(y),zc=(R0.zf-R0.zb)/2,rz=(R0.zf+R0.zb)/2;
+  const col=id==='bell'?'#e8574a':id==='cape'?'#d83a40':'#fff',band=mat(col,id==='scarf'?{map:ctex(128,32,(c,w,h)=>{for(let x=0;x<w;x+=16){c.fillStyle=(x/16)%2?'#fffaf0':'#5aa0e8';c.fillRect(x,0,16,h)}},[6,1]),roughness:.9}:{roughness:.6});
+  const t=id==='scarf'?.05:.022,ring=put(g,new T.Mesh(new T.TorusGeometry(1,t,10,48),band),0,y,zc);ring.rotation.x=Math.PI/2;ring.scale.set(R0.rx+t*.4,rz+t*.4,1);
+  if(id==='bell'){const e=onBody(put(g,new T.Group()),0,y-.035,.03);put(e,sph(M.gold,.04),0,0,0);put(e,cyl(.012,.012,.01,mat('#5a3a10')),0,-.02,.03).rotation.x=Math.PI/2;put(e,new T.Mesh(new T.TorusGeometry(.04,.006,6,20),M.gold),0,0,0).rotation.x=Math.PI/2}
+  if(id==='scarf'){const e=onBody(put(g,new T.Group()),.18,y-.03,.035);const tm=mat('#fffaf0',{roughness:.9}),tl=put(e,box(.09,.13,.025,tm),0,-.05,0);tl.rotation.z=.18;put(e,box(.095,.03,.03,mat('#5aa0e8',{roughness:.9})),.01,-.115,0)}
+  if(id==='cape'){const R1=neckRadii(-.02),cm=mat('#d83a40',{roughness:.7,side:T.DoubleSide}),c=put(g,new T.Mesh(new T.CylinderGeometry(1,1.06,.36,32,1,true,Math.PI*.66,Math.PI*.68),cm),0,-.06,(R1.zf-R1.zb)/2);c.scale.set(R1.rx+.025,1,(R1.zf+R1.zb)/2+.03);
+   const cl=put(g,new T.Group(),0,y,R0.zf);put(cl,sph(M.gold,.03,.03,.02))}
+  break}}
+ return g}
+function dress(h,p){if(!h)return;if(h.wearG)h.fc.remove(h.wearG);const w=wearOf(p);h.wearG=new T.Group();h.fc.add(h.wearG);
+ for(const s in w){const o=wearObj(w[s]);if(s==='head')o.userData.head=1;h.wearG.add(o)}shade(h.wearG);h.wearG.traverse(m=>{if(m.isMesh)m.userData.tap='ham'})}
+// wearing slides the hat down a little when the hamster squashes (sleep) or hops; nothing else to animate
+
+/* ---------- wardrobe in the shop ---------- */
+function wearCell(p,it){const own=(S.closet||[]).includes(it.id),on=wearOf(p)[it.slot]===it.id;
+ const st=own?(on?`<button class="mini on" data-off="${it.slot}">ถอด</button>`:`<button class="mini" data-wear="${it.id}">ใส่</button>`):`<label class="chk"><input type="checkbox" data-c="wear:${it.id}" ${cart.has('wear:'+it.id)?'checked':''}><span>${it.p}</span></label>`;
+ return `<div class="cell${on?' worn':''}">${icon(it.id)}<b>${it.n}</b>${st}</div>`}
+function wearTab(p){if(!p)return'<p class="cen sub">รับน้องมาเลี้ยงก่อนนะ</p>';const w=wearOf(p);
+ return `<div class="dressup"><img class="dress-pf" alt="" src="${portraitURL(p)}"><div><b>${esc(p.name)}</b><small>${Object.keys(SLOT_N).map(s=>SLOT_N[s]+': '+(w[s]?WEAR_BY[w[s]].n:'—')).join(' · ')}</small><small>ซื้อครั้งเดียว น้องทุกตัวใส่ได้</small></div></div>`+
+  Object.keys(SLOT_N).map(s=>`<p class="slot-h">${SLOT_N[s]==='หัว'?'หมวกและที่คาดผม':SLOT_N[s]==='หน้า'?'แว่นตา':'ของใส่คอ'}</p><div class="grid">${WEAR.filter(it=>it.slot===s).map(it=>wearCell(p,it)).join('')}</div>`).join('')}
+function wearBind(p){
+ MB.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{const it=WEAR_BY[b.dataset.wear];p.wear=Object.assign({},wearOf(p),{[it.slot]:it.id});wearChanged(p);say(pick(['สวยมั้ย?','เข้ากับเราสุดๆ','ชอบมากเลย!']),2)});
+ MB.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const w=wearOf(p);delete w[b.dataset.off];p.wear=w;wearChanged(p)})}
+function wearChanged(p){hamKey='';setHam(p);pfKey='';save();ui();beep(760,.06,'triangle');ham.stand=1.2;shop()}

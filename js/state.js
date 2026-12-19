@@ -10,9 +10,9 @@ function newPet(name,sp,col){
  return{id:uid(),name,sp,col,s:{hunger:75,thirst:75,fun:70,clean:95},bowl:50,water:60,xp:0,maxH:0,
   born:Date.now(),seen:Date.now(),neglectH:0,sick:false,sickPets:0,sulk:0,sulkPets:0,
   fav:pick(SNACKS).id,favFound:false,poops:[],poopAcc:0,floorCoins:0,digAcc:0,
-  cage:{lvl:0,items:{},bed:'def'},d:{},gone:false,goneSeen:false};
+  cage:{lvl:0,items:{},bed:'def'},wear:{},d:{},gone:false,goneSeen:false};
 }
-function freshState(){return{v:2,coins:0,sound:true,pets:[],cur:0,pantry:{seed:2},parcels:[],room:{},
+function freshState(){return{v:2,coins:0,sound:true,pets:[],cur:0,pantry:{seed:2},parcels:[],room:{},closet:[],
  bag:'',fwDay:'',visitLog:[],visitSeen:{},visitDay:null,streak:{n:0,last:'',ms:{}},flowerDay:'',last:Date.now(),away:null,guideSeen:false,pending:[]}}
 
 let S=freshState();

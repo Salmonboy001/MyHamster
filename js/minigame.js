@@ -67,7 +67,7 @@ function catchTick(dt){const m=MG;
   if(o.position.y<mouth+.25&&o.position.y>FY+.1&&Math.abs(o.position.x-ham.x)<reach){gone=true;catchGot(it)}
   else if(o.position.y<FY+.06){gone=true;if(it.k!=='rock')fx('spark',o.position.clone())}
   if(gone){W.cage.remove(o);W.cage.remove(it.sh);m.items.splice(i,1)}}
- if(m.time<=0){m.phase='end';mgBig('หมดเวลา!',900);setTimeout(()=>MG&&mgFinish(),1000)}
+ if(m.time<=0){m.phase='end';mgBig('หมดเวลา!',900);{const g=MG;setTimeout(()=>{if(MG===g)mgFinish()},1000)}}
  mgHud()}
 const h0=()=>1.4*(W.ham?W.ham.size:1);
 function catchGot(it){const m=MG,pos=hamPos().add(new T.Vector3(0,1,0));
@@ -99,7 +99,7 @@ function cupsTick(dt){const m=MG;m.pt+=dt;const w=m.cups[m.win];
   ca.g.position.set(slotX(a)+(slotX(b)-slotX(a))*e,FY,.25+Math.sin(k*Math.PI)*.4);cb.g.position.set(slotX(b)+(slotX(a)-slotX(b))*e,FY,.25-Math.sin(k*Math.PI)*.4);
   if(k>=1){ca.slot=b;cb.slot=a;m.si++;m.pt=0;beep(520+m.si*30,.04,'triangle');if(m.si>=m.swaps.length){m.phase='pick';ham.st='beg';mgBig('แตะถ้วยที่มีขนม',900);say('อยู่ใต้ถ้วยไหนน้า~',2)}}}
  else if(m.phase==='reveal'){const k=Math.min(1,m.pt/.35);m.cups.forEach((c,i)=>{if(i===m.pick||i===m.win&&!m.ok&&m.pt>.6)c.lift=Math.max(c.lift,i===m.pick?k:Math.min(1,(m.pt-.6)/.35))});
-  if(m.pt>1.8){if(m.ok&&m.round<5){m.round++;cupsRound()}else{m.phase='end';if(m.ok)m.round=6;setTimeout(()=>MG&&mgFinish(),200)}}}
+  if(m.pt>1.8){if(m.ok&&m.round<5){m.round++;cupsRound()}else{m.phase='end';if(m.ok)m.round=6;{const g=MG;setTimeout(()=>{if(MG===g)mgFinish()},200)}}}}
  if(m.phase!=='shuffle')m.cups.forEach(c=>c.g.position.set(slotX(c.slot),FY,.25));
  m.cups.forEach(c=>{c.g.position.y=FY+c.lift*.95;c.g.rotation.z=c.lift*.15*(c.slot-1)});
  if(m.phase==='show'||m.phase==='reveal')m.snack.position.set(slotX(w.slot),FY+.2,.25);

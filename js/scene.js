@@ -310,11 +310,11 @@ function pose(h,st,o){
  h.feet.forEach((f,i)=>{f.position.z=(i<2?.28:-.24)+(walk?Math.sin(t*sp+(i%2)*Math.PI+(i<2?0:Math.PI))*.05:0)});
 }
 let hamKey='';
-function setHam(p){const k=p.id+p.sp+p.col;if(k===hamKey)return;hamKey=k;if(W.ham)W.ham.g.parent&&W.ham.g.parent.remove(W.ham.g);W.ham=makeHam(p.sp,p.col);W.cage&&W.cage.add(W.ham.g)}
+function setHam(p){const k=p.id+p.sp+p.col+'|'+(typeof wearKey==='function'?wearKey(p):'');if(k===hamKey)return;hamKey=k;if(W.ham)W.ham.g.parent&&W.ham.g.parent.remove(W.ham.g);W.ham=makeHam(p.sp,p.col);if(typeof dress==='function')dress(W.ham,p);W.cage&&W.cage.add(W.ham.g)}
 const portraitCache={};
 function portraitURL(p,sleep){
- if(!PR)return'';const k=p.id+p.sp+p.col+(sleep?'z':'');if(portraitCache[k])return portraitCache[k];
- const h=makeHam(p.sp,p.col);h.g.rotation.y=-.4;PS.add(h.g);pose(h,sleep?'sleep':'idle',{t:1,scale:1/h.size});PR.render(PS,PC);PS.remove(h.g);
+ if(!PR)return'';const k=p.id+p.sp+p.col+(sleep?'z':'')+'|'+(typeof wearKey==='function'?wearKey(p):'');if(portraitCache[k])return portraitCache[k];
+ const h=makeHam(p.sp,p.col);if(typeof dress==='function')dress(h,p);h.g.rotation.y=-.4;PS.add(h.g);pose(h,sleep?'sleep':'idle',{t:1,scale:1/h.size});PR.render(PS,PC);PS.remove(h.g);
  return portraitCache[k]=PR.domElement.toDataURL();
 }
 /* ---------- camera ---------- */
@@ -401,6 +401,7 @@ function snackObj(id){const g=new T.Group();
  else{const m=mat('#e6a45a',{roughness:.8}),ch=mat('#5a3418');put(g,cyl(.18,.18,.05,m),0,.03,0);[[.05,.06],[-.08,.02],[.02,-.09],[.1,-.05],[-.04,.11]].forEach(([x,z])=>put(g,sph(ch,.025,.015,.025),x,.06,z))}
  return g}
 function iconObj(id){
+ if(typeof WEAR_BY!=='undefined'&&WEAR_BY[id])return wearObj(id);
  if(snackObj&&['seed','apple','broc','cookie'].includes(id))return snackObj(id);
  if(id==='sun'||id==='lamp'){const o=(id==='sun'?W.sun3:W.lamp3).clone();o.visible=true;o.position.set(0,0,0);return o}
  if(id==='bedPeach'||id==='bedMint'){const g=new T.Group(),m=bedMat(id);put(g,cyl(.5,.5,.05,mat(BED_COL[id][1])),0,.025,0);[[0,0,.28],[.2,.12,.18],[-.22,.08,.2],[.05,-.2,.18]].forEach(([x,z,r])=>put(g,sph(m,r,r*.45,r),x,.05,z));return g}

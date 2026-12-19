@@ -4,7 +4,7 @@
 const FR={last:'',lastT:0,busy:false,out:null,doc:'',writeT:0,denied:false,names:{},checking:false,sayT:8};
 const okSp=(sp,col)=>SPECIES[sp]&&SPECIES[sp].cols[col]?[sp,col]:['euro','lucky'];
 function myProfile(){return{v:1,uid:CLOUD.uid,updated:Date.now(),cur:cur()?cur().id:'',room:{sun:!!S.room.sun,lamp:!!S.room.lamp},
- pets:pets().map(p=>({id:p.id,name:p.name,sp:p.sp,col:p.col,xp:p.xp,born:p.born,cage:{lvl:p.cage.lvl,bed:p.cage.bed,items:p.cage.items}}))}}
+ pets:pets().map(p=>({id:p.id,name:p.name,sp:p.sp,col:p.col,xp:p.xp,born:p.born,cage:{lvl:p.cage.lvl,bed:p.cage.bed,items:p.cage.items},wear:wearOf(p)}))}}
 async function pushProfile(){
  if(!CLOUD.ready||FR.busy||!pets().length)return;const pr=myProfile(),key=JSON.stringify(Object.assign({},pr,{updated:0}));
  if(key===FR.last&&Date.now()-FR.lastT<30*60e3)return;
@@ -45,7 +45,7 @@ function enterVisit(f,petId,name){
  const fp=f.pets.find(p=>p.id===petId)||f.pets[0],[sp,col]=okSp(fp.sp,fp.col);
  const p=newPet(String(fp.name||'น้อง').slice(0,14),sp,col);
  Object.assign(p,{id:'v_'+String(f.uid).slice(0,16)+'_'+String(fp.id).slice(0,12),xp:Math.max(0,+fp.xp||0),visit:true,bowl:100,water:100,poops:[],floorCoins:0,
-  s:{hunger:88,thirst:88,fun:70,clean:96},cage:{lvl:clamp((fp.cage&&fp.cage.lvl)|0,0,2),bed:fp.cage&&BED_COL[fp.cage.bed]?fp.cage.bed:'def',items:cleanItems(fp.cage&&fp.cage.items)}});
+  s:{hunger:88,thirst:88,fun:70,clean:96},cage:{lvl:clamp((fp.cage&&fp.cage.lvl)|0,0,2),bed:fp.cage&&BED_COL[fp.cage.bed]?fp.cage.bed:'def',items:cleanItems(fp.cage&&fp.cage.items)},wear:wearOf({wear:fp.wear&&typeof fp.wear==='object'?fp.wear:{}})});
  closeModal();if(arrangeOn)endArrange();$('snackTray').hidden=true;
  VISIT={uid:f.uid,name,p,room:{sun:!!(f.room&&f.room.sun),lamp:!!(f.room&&f.room.lamp)},pats:0};
  FR.out={pets:0,gifts:[]};FR.doc='visits/'+CLOUD.uid+'_'+f.uid+'_'+Date.now().toString(36);FR.writeT=0;
@@ -59,12 +59,12 @@ function leaveVisit(){if(!VISIT)return;flushVisit();VISIT=null;document.body.cla
 function queueVisit(){FR.writeT=2.5}
 async function flushVisit(){if(!FR.out||!VISIT||(!FR.out.pets&&!FR.out.gifts.length)||FR.denied)return;FR.writeT=0;
  const doc={id:FR.doc,from:CLOUD.uid,to:VISIT.uid,day:dayKey(),t:Date.now(),pets:FR.out.pets,gifts:FR.out.gifts.slice(),pet:VISIT.p.name};
- try{await CLOUD.db.doc(FR.doc).set(doc)}catch(e){FR.denied=true;toast('บัญชีนี้ส่งการเยี่ยมให้เพื่อนไม่ได้ แต่ยังเล่นกับน้องได้นะ')}}
+ const np=doc.pets,ng=doc.gifts.length;try{await CLOUD.db.doc(doc.id).set(doc);if(FR.out){FR.out.pets=Math.max(0,FR.out.pets-np);FR.out.sent=(FR.out.sent|0)+np;FR.out.gifts.splice(0,ng)}FR.doc='visits/'+CLOUD.uid+'_'+doc.to+'_'+Date.now().toString(36)}catch(e){FR.denied=true;toast('บัญชีนี้ส่งการเยี่ยมให้เพื่อนไม่ได้ แต่ยังเล่นกับน้องได้นะ')}}
 function visitPet(){
  const p=VISIT.p,now=performance.now()/1000;if(ham.st==='sleep'){setSt('idle',1);say('งือ... ใครมาน่ะ',2.5);return}
  ham.petLog=ham.petLog.filter(t=>now-t<8);ham.petLog.push(now);if(ham.petLog.length>8){say('พอก่อนน้า~');wander();return}
  fx('heart',hamPos().add(new T.Vector3(0,.95,0)),{n:2});ham.stand=.9;beep(700+Math.random()*200,.07,'triangle');say(pick(LINES.pet),1.6);VISIT.pats++;
- if(FR.out.pets<20){FR.out.pets++;queueVisit()}
+ if(FR.out.pets+(FR.out.sent|0)<20){FR.out.pets++;queueVisit()}
  const vd=visitDay();if(!vd.uids.includes(VISIT.uid)){vd.uids.push(VISIT.uid);if(vd.uids.length<=3)earn(5,hamPos().add(new T.Vector3(0,1.1,0)),'ไปเยี่ยมบ้านเพื่อน');save()}
  if(ham.st==='walk')setSt('idle',1.2)}
 function visitSnackTray(){const t=$('vTray');if(!t.hidden){t.hidden=true;return}const vd=visitDay(),n=vd.gifts[VISIT.uid]|0,left=3-n;
@@ -97,7 +97,7 @@ async function checkVisits(){
   S.visitLog=S.visitLog.slice(0,20);for(const k in S.visitSeen)if(Date.now()-S.visitSeen[k]>14*864e5)delete S.visitSeen[k];
   if(got.length){save();ui();const nm=await namesOf(got.map(v=>v.from));
    const html=got.map(v=>`<div class="row g"><div><b>${esc(nm(v.from))}</b><small>ลูบหัวน้อง ${v.pets} ครั้ง${v.gifts.length?' · ฝาก'+v.gifts.map(g=>SNACKS.find(s=>s.id===g).n).join(' ')+'ไว้ในตู้ขนม':''}</small></div><span></span></div>`).join('');
-   if(MD.hidden&&!VISIT)openModal(`<h2>มีเพื่อนมาเยี่ยม!</h2><div class="list">${html}</div><p class="cen sub">ขนมที่เพื่อนฝากไว้อยู่ในกล่องขนมแล้ว</p><div class="cen"><button class="btn" data-close>เย้!</button></div>`);
+   if(MD.hidden&&!VISIT&&!MG)openModal(`<h2>มีเพื่อนมาเยี่ยม!</h2><div class="list">${html}</div><p class="cen sub">ขนมที่เพื่อนฝากไว้อยู่ในกล่องขนมแล้ว</p><div class="cen"><button class="btn" data-close>เย้!</button></div>`);
    else toast(nm(got[0].from)+' แวะมาเยี่ยมบ้านเรา');chime()}}
  catch(e){}finally{FR.checking=false}}
 function onCloudReady(){pushProfile();checkVisits();setInterval(checkVisits,60000);setInterval(pushProfile,60000)}

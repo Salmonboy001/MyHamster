@@ -21,7 +21,7 @@ function fx(k,pos,o){parts.push(Object.assign({k,x:pos.x,y:pos.y,z:pos.z,vy:.6,l
 function hamPos(){return new T.Vector3(ham.x,FY,ham.z)}
 onCoins=(n,pos,label)=>{const p=pos||(W.ham?W.ham.g.position.clone().add(new T.Vector3(0,.9,0)):new T.Vector3(0,1,0));
  if(W.cage&&pos)p.add(W.cage.position);fx('txt',p,{t:'+'+n,life:1.4});beep(988,.06,'triangle');if(label)toast(label+' +'+n+' เหรียญ');ui()};
-onHeart=(p,h)=>{chime();setTimeout(()=>openModal(`<h2>${esc(p.name)} มีหัวใจ ${h} ดวงแล้ว</h2><p class="cen sub">${TITLES[h]}</p><div class="letter">${HEART_NOTES[h]}\n\n— ${esc(p.name)}</div><div class="cen"><button class="btn" data-close>เก็บจดหมาย</button></div>`),600)};
+onHeart=(p,h)=>{chime();const show=()=>{if(!MD.hidden)return setTimeout(show,700);openModal(`<h2>${esc(p.name)} มีหัวใจ ${h} ดวงแล้ว</h2><p class="cen sub">${TITLES[h]}</p><div class="letter">${HEART_NOTES[h]}\n\n— ${esc(p.name)}</div><div class="cen"><button class="btn" data-close>เก็บจดหมาย</button></div>`)};setTimeout(show,600)};
 
 function goTo(x,z,act){ham.tx=clamp(x,-HX(),HX());ham.tz=clamp(z,-HZ(),HZ());ham.st='walk';ham.act=act}
 function setSt(s,t){ham.st=s;ham.tm=t}
@@ -39,7 +39,7 @@ function decide(p){
  if(s.hunger<85&&p.bowl>3){goTo(W.eatSpot.x,W.eatSpot.z,'eat');return}
  const st=d.wishes.find(w=>w.k==='stretch'&&!w.done);if(st&&ham.seenT>30){setSt('stretch',2.6);return}
  if(p.sick&&Math.random()<.6){setSt('sick',rnd(3,5));return}
- if(s.clean<55&&itemsOf(p).sand&&Math.random()<.6){const sp=spot(p,'sand');goTo(sp.x,sp.z,'sand');return}
+ if(s.clean<55&&spot(p,'sand')&&Math.random()<.6){const sp=spot(p,'sand');goTo(sp.x,sp.z,'sand');return}
  const r=Math.random(),own=itemsOf(p);
  if(r<.25&&own.wheel&&own.wheel.on&&ham.energy>30){const sp=spot(p,'wheel',0,.5);goTo(sp.x,sp.z,'wheel');return}
  if(r<.31&&own.swing&&own.swing.on){const sp=spot(p,'swing',0,.5);goTo(sp.x,sp.z,'swing');return}
@@ -79,7 +79,7 @@ function updHam(p,dt){
   if(d<=sp){ham.x=ham.tx;ham.z=ham.tz;arrive(p)}else{ham.x+=dx/d*sp;ham.z+=dz/d*sp}return}
  if(ham.st==='eat'){if(p.bowl>0){p.bowl=Math.max(0,p.bowl-5*dt);s.hunger=clamp(s.hunger+8*dt,0,100);ham.puff=Math.min(1,ham.puff+dt*.4)}if(ham.tm<=0||s.hunger>=99||p.bowl<=0){addXp(p,.5);setSt('idle',1)}}
  else if(ham.st==='drink'){if(p.water>0){p.water=Math.max(0,p.water-5*dt);s.thirst=clamp(s.thirst+10*dt,0,100)}if(ham.tm<=0||s.thirst>=99||p.water<=0)setSt('idle',1)}
- else if(ham.st==='run'){s.fun=clamp(s.fun+2*dt,0,100);ham.runT+=dt;if(ham.runT>3&&wish(p,'wheel'))say('เห็นมั้ย เร็วสุดๆ!');if(ham.tm<=0||ham.energy<12){const sp=spot(p,'wheel',0,.55);ham.x=sp.x;ham.z=sp.z;setSt('idle',1)}}
+ else if(ham.st==='run'){s.fun=clamp(s.fun+2*dt,0,100);ham.runT+=dt;if(ham.runT>3&&wish(p,'wheel'))say('เห็นมั้ย เร็วสุดๆ!');if(ham.tm<=0||ham.energy<12||!spot(p,'wheel')){const sp=spot(p,'wheel',0,.55);if(sp){ham.x=sp.x;ham.z=sp.z}setSt('idle',1)}}
  else if(ham.st==='sleep'){ham.energy=Math.min(100,ham.energy+(ham.act==='house'?2.5:1.6)*dt);if(ham.energy>=99){if(ham.act==='house'){const sp=spot(p,ham.den||'house',0,(DEN_DOOR[ham.den]||.62)+.03);if(sp){ham.x=sp.x;ham.z=sp.z}}setSt('idle',1);say('นอนอิ่มแล้ว!',2)}}
  else if(ham.st==='bathe'){s.clean=clamp(s.clean+5*dt,0,100);if(ham.tm<=0){setSt('idle',1);say('ขนนุ่มฟูแล้ว~')}}
  else if(ham.st==='hide'){if(ham.tm<=0){const sp=spot(p,'tunnel',.95,0);if(sp){ham.x=clamp(sp.x,-HX(),HX());ham.z=clamp(sp.z,-HZ(),HZ())}s.fun=clamp(s.fun+6,0,100);setSt('idle',1)}}
@@ -127,7 +127,7 @@ function collectCoins(){const p=cur();if(!p||!p.floorCoins)return;const n=p.floo
  W.coins.forEach(c=>{if(c.visible)fx('spark',c.position.clone())});earn(n,new T.Vector3(0,FY+.6,0),'เก็บเหรียญที่น้องขุดเจอ');wish(p,'coins');save()}
 function openGift(){if(S.bag===dayKey())return;S.bag=dayKey();const n=Math.round(rnd(10,30));fx('spark',W.gift.position.clone().add(new T.Vector3(0,.7,0)));chime();
  openModal(`<h2>กล่องของขวัญวันนี้</h2><p class="cen big">${n} เหรียญ</p><p class="cen sub">กลับมาเปิดใหม่พรุ่งนี้นะ</p><div class="cen"><button class="btn" data-close>รับเลย</button></div>`);earn(n);save()}
-function openParcel(i){const pc=S.parcels[i];if(!pc)return;S.parcels.splice(i,1);const p=S.pets.find(q=>q.id===pc.pet)||cur();const names=[];
+function openParcel(i){const pc=S.parcels[i];if(!pc)return;S.parcels.splice(i,1);const p=S.pets.find(q=>q.id===pc.pet&&!q.gone)||cur();if(!p){S.parcels.splice(i,0,pc);return}const names=[];
  for(const id of pc.items){const it=ITEM[id];names.push(it.n);
   if(id==='expand'){if(p.cage.lvl<2)p.cage.lvl++}
   else if(it.room)S.room[id]=true;
@@ -175,9 +175,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!MD.hidden&&!MD.dataset.l
 let shopTab='sup',cart=new Set(),foodQ={},spSel='euro';
 function owns(p,id){const it=ITEM[id];if(it.room)return!!S.room[id];if(it.bed)return!!(p.cage.own&&p.cage.own[id]);return!!p.cage.items[id]}
 const inParcel=(p,id)=>S.parcels.some(x=>x.pet===p.id&&x.items.includes(id));
-function priceOf(key){if(key.startsWith('pet:'))return PET_PRICE;if(key==='expand'){const p=cur();return EXPAND_PRICE[p.cage.lvl+S.parcels.filter(x=>x.pet===p.id&&x.items.includes('expand')).length]||0}return ITEM[key].p}
+function priceOf(key){if(key.startsWith('pet:'))return PET_PRICE;if(key.startsWith('wear:'))return(WEAR_BY[key.slice(5)]||{p:0}).p;if(key==='expand'){const p=cur();return EXPAND_PRICE[p.cage.lvl+S.parcels.filter(x=>x.pet===p.id&&x.items.includes('expand')).length]||0}return ITEM[key].p}
 function shop(){
- const p=cur(),tabs=[['sup','ของใช้'],['deco','ตกแต่ง'],['pet','น้องใหม่'],['food','ของกิน']];
+ const p=cur(),tabs=[['sup','ของใช้'],['deco','ตกแต่ง'],['wear','ชุด'],['pet','น้องใหม่'],['food','ของกิน']];
  let body='';
  if(shopTab==='sup'){body='<div class="list">'+SUPPLIES.map(it=>{
    if(it.id==='expand'){const lv=p.cage.lvl+(inParcel(p,'expand')?1:0);if(lv>=2)return row(it.id,it.n,'กรงใหญ่สุดแล้ว',null,'มีแล้ว');return row('expand',it.n,'ระดับ '+(lv+1)+' เป็นระดับ '+(lv+2),EXPAND_PRICE[lv])}
@@ -185,12 +185,13 @@ function shop(){
  else if(shopTab==='deco'){body='<div class="grid">'+DECO.slice().sort((a,b)=>(!!(a.bed||a.room))-(!!(b.bed||b.room))||a.p-b.p).map(it=>{const o=owns(p,it.id),wait=inParcel(p,it.id);
    let st=o?(it.bed?(p.cage.bed===it.id?'<button class="mini" disabled>ใช้อยู่</button>':`<button class="mini" data-bed="${it.id}">ใช้</button>`):'<span class="own">มีแล้ว</span>'):wait?'<span class="own">รอแกะ</span>':`<label class="chk"><input type="checkbox" data-c="${it.id}" ${cart.has(it.id)?'checked':''}><span>${it.p}</span></label>`;
    return `<div class="cell">${icon(it.id)}<b>${it.n}</b>${it.d?`<small>${it.d}</small>`:''}${st}</div>`}).join('')+'</div>'+(p.cage.bed!=='def'?'<p class="cen"><button class="mini" data-bed="def">กลับไปใช้ขี้เลื่อยสีเดิม</button></p>':'')}
+ else if(shopTab==='wear'){body=wearTab(p)}
  else if(shopTab==='pet'){const sp=SPECIES[spSel];
   body=`<div class="chips">${Object.entries(SPECIES).map(([k,v])=>`<button class="${k===spSel?'on':''}" data-sp="${k}">${v.n}</button>`).join('')}</div>
   <div class="cards">${Object.entries(sp.cols).map(([c,v])=>{const key='pet:'+spSel+':'+c;return `<label class="pcard"><img alt="" src="${portraitURL({id:'shop',sp:spSel,col:c})}"><b>${sp.n}${v.n}</b><span class="chk"><input type="checkbox" data-c="${key}" ${cart.has(key)?'checked':''}><span>${PET_PRICE}</span></span></label>`}).join('')}</div><p class="cen sub">${sp.d} · แต่ละตัวมีกรงของตัวเอง</p>`}
  else{body='<div class="list">'+SNACKS.map(s=>`<div class="row">${icon(s.id)}<div><b>${s.n}</b><small>สนิท +${s.xp}${s.note?' · '+s.note:''} · มี ${S.pantry[s.id]|0}</small><small class="price">${s.p} เหรียญ</small></div><div class="qty"><button data-q="${s.id}" data-d="-1" aria-label="ลด">−</button><span>${foodQ[s.id]|0}</span><button data-q="${s.id}" data-d="1" aria-label="เพิ่ม">+</button></div></div>`).join('')+'</div><p class="cen sub">ขนมกินได้วันละ 3 ชิ้นต่อตัว</p>'}
  const total=[...cart].reduce((a,k)=>a+priceOf(k),0)+Object.entries(foodQ).reduce((a,[k,n])=>a+n*SNACKS.find(s=>s.id===k).p,0);
- const msg=total?(total>S.coins?`<span class="warn">รวม ${total} ขาดอีก ${total-S.coins} เหรียญ</span>`:`รวม ${total} เหรียญ`):(shopTab==='deco'||shopTab==='sup'?'ติ๊กของที่อยากได้ เลือกที่วางเองได้ทุกชิ้น':'ติ๊กหรือกดเพิ่มของที่อยากได้');
+ const msg=total?(total>S.coins?`<span class="warn">รวม ${total} ขาดอีก ${total-S.coins} เหรียญ</span>`:`รวม ${total} เหรียญ`):(shopTab==='wear'?'ติ๊กชุดที่อยากได้ ซื้อแล้วใส่ได้ทันที':shopTab==='deco'||shopTab==='sup'?'ติ๊กของที่อยากได้ เลือกที่วางเองได้ทุกชิ้น':'ติ๊กหรือกดเพิ่มของที่อยากได้');
  openModal(`<div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===shopTab?'on':''}">${l}</button>`).join('')}</div>
  <p class="cen jar">ในโหลมี <b>${S.coins}</b> เหรียญ · <button class="link" id="howCoin">หาเหรียญอย่างไร</button></p>${body}
  <p class="cen tot">${msg}</p><div class="cen"><button class="btn" id="order" ${!total||total>S.coins?'disabled':''}>สั่งซื้อ</button></div>`);
@@ -198,18 +199,22 @@ function shop(){
  MB.querySelectorAll('[data-c]').forEach(b=>b.onchange=()=>{b.checked?cart.add(b.dataset.c):cart.delete(b.dataset.c);shop()});
  MB.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{spSel=b.dataset.sp;shop()});
  MB.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;foodQ[k]=Math.max(0,(foodQ[k]|0)+ +b.dataset.d);shop()});
+ if(shopTab==='wear')wearBind(p);
  MB.querySelectorAll('[data-bed]').forEach(b=>b.onclick=()=>{p.cage.bed=b.dataset.bed;syncCage(p);save();shop()});
  $('howCoin').onclick=()=>guide('coin');$('order').onclick=()=>order(total);
  function row(id,n,d,price,state){return `<div class="row">${icon(id)}<div><b>${n}</b><small>${d}</small></div>${state?`<span class="own">${state}</span>`:`<label class="chk"><input type="checkbox" data-c="${id}" ${cart.has(id)?'checked':''}><span>${price}</span></label>`}</div>`}
 }
 function order(total){
- const p=cur();if(total>S.coins)return;S.coins-=total;
- const boxItems=[],newPets=[];for(const k of cart){if(k.startsWith('pet:')){const[,sp,c]=k.split(':');newPets.push([sp,c])}else boxItems.push(k)}
+ const p=cur();S.closet=S.closet||[];for(const k of[...cart]){if(k.startsWith('wear:')?S.closet.includes(k.slice(5)):!k.startsWith('pet:')&&k!=='expand'&&(owns(p,k)||inParcel(p,k)))cart.delete(k)}
+ total=[...cart].reduce((a,k)=>a+priceOf(k),0)+Object.entries(foodQ).reduce((a,[k,n])=>a+n*SNACKS.find(s=>s.id===k).p,0);if(!total||total>S.coins)return shop();S.coins-=total;
+ S.closet=S.closet||[];const boxItems=[],newPets=[],clothes=[];for(const k of cart){if(k.startsWith('pet:')){const[,sp,c]=k.split(':');newPets.push([sp,c])}else if(k.startsWith('wear:')){const id=k.slice(5);if(WEAR_BY[id]&&!S.closet.includes(id)){S.closet.push(id);clothes.push(id)}}else boxItems.push(k)}
+ if(clothes.length){const w=wearOf(p);clothes.forEach(id=>{const s=WEAR_BY[id].slot;if(!w[s])w[s]=id});p.wear=w;hamKey='';setHam(p);pfKey=''}
  for(const[k,n]of Object.entries(foodQ))if(n)S.pantry[k]=(S.pantry[k]|0)+n;
  if(boxItems.length)S.parcels.push({pet:p.id,items:boxItems});
  cart=new Set();foodQ={};chime();save();ui();
  if(newPets.length){S.pending=(S.pending||[]).concat(newPets);closeModal();nextAdoption()}
- else{openModal(`<h2>สั่งซื้อแล้ว!</h2><p class="cen">${boxItems.length?'กล่องพัสดุมาส่งที่โต๊ะแล้ว แตะกล่องเพื่อแกะ':'ของกินเข้าตู้แล้ว ให้ได้จากกล่องขนม'}</p><div class="cen"><button class="btn" data-close>ตกลง</button></div>`)}
+ else if(clothes.length&&!boxItems.length){shopTab='wear';shop();toast('ได้ชุดใหม่แล้ว! แตะ ใส่ เพื่อเปลี่ยนชุด');setTimeout(()=>say(pick(['ชุดใหม่! สวยมั้ย?','ขอบคุณน้า ชอบมาก!']),2.5),300);ham.stand=1.5}
+ else{openModal(`<h2>สั่งซื้อแล้ว!</h2><p class="cen">${boxItems.length?'กล่องพัสดุมาส่งที่โต๊ะแล้ว แตะกล่องเพื่อแกะ'+(clothes.length?' ชุดใหม่ใส่ให้น้องแล้ว':''):'ของกินเข้าตู้แล้ว ให้ได้จากกล่องขนม'}</p><div class="cen"><button class="btn" data-close>ตกลง</button></div>`)}
 }
 const ICON_C={ball:'#e8b36a',tunnel:'#6cb8d8',sand:'#ecd5a0',wheel:'#d8473a',house:'#c98a4b',expand:'#f1dcae',plant:'#6aa84f',mush:'#e8574a',daisy:'#ffffff',pumpkin:'#ec8a2e',duck:'#ffd23f',cactus:'#5f9a52',jar:'#cfe8f6',pinwheel:'#5aa0e8',rugBerry:'#e8494f',rugCloud:'#ffffff',flags:'#f5c330',lantern:'#3a4a42',sakura:'#f6b7cf',stars:'#fff3a0',rainbow:'#9a7ae0',bedPeach:'#f6d2c0',bedMint:'#e6e7c4',sun:'#f5c330',lamp:'#e8574a',seed:'#3b2a20',apple:'#e0384a',broc:'#4f9a3a',cookie:'#e6a45a'};
 function icon(id){const u=iconURL(id);return u?`<img class="ic" alt="" src="${u}">`:`<span class="ic dot" style="--c:${ICON_C[id]||'#ccc'}"></span>`}
@@ -234,16 +239,16 @@ function flower(){const k=dayKey(),done=S.flowerDay===k;
  <div class="ms">${STREAK_MS.map(([n,c])=>`<div class="${S.streak.ms[n]?'got':''}">${n} วัน<b>${c}</b></div>`).join('')}</div>`)}
 /* menu */
 function menu(){const p=cur(),left=today(p).wishes.filter(w=>!w.done).length;
- const ml=mgPlaysLeft(p),rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['games','มินิเกม',ml?'เล่นกับน้อง วันนี้ได้เหรียญอีก '+ml+' รอบ':'เล่นกับน้อง (วันนี้ได้เหรียญครบแล้ว)'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ภาพคมที่สุด)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
+ const ml=mgPlaysLeft(p),rows=[['letter','จดหมายน้อง',left?'วันนี้เหลืออีก '+left+' ข้อ':'วันนี้ทำครบแล้ว'],['games','มินิเกม',ml?'เล่นกับน้อง วันนี้ได้เหรียญอีก '+ml+' รอบ':'เล่นกับน้อง (วันนี้ได้เหรียญครบแล้ว)'],['dress','แต่งตัวน้อง','หมวก แว่น ของใส่คอ'],['arrange','จัดกรง','ย้ายและหมุนของในกรง'],['pets','น้องทั้งหมด',pets().length+' ตัว · แตะเพื่อไปหา'],['friends','ไปเยี่ยมเพื่อน','ลูบหัวน้องของเพื่อน ฝากขนมให้'],['away','ฝากคุณยาย','ไม่อยู่หลายวัน ฝากได้ 30 วัน'],['guide','วิธีเล่น',''],['save','เซฟข้อมูล',typeof cloudLabel==='function'?cloudLabel():''],['sound','เสียง',S.sound?'เปิดอยู่':'ปิดอยู่'],['fx','เอฟเฟกต์กล้อง',S.fx===false?'ปิดอยู่':'เปิดอยู่ (ฉากเบลอแบบโมเดลจิ๋ว ไฟเรืองแสง)'],['quality','คุณภาพภาพ',(quality()==='high'?'สูง (ภาพคมที่สุด)':'ปกติ (ลื่นกว่าบนมือถือ)')+(S.quality?'':' · เลือกให้อัตโนมัติ')],['rename','เปลี่ยนชื่อน้อง',''],['reset','เริ่มใหม่ทั้งหมด','ลบข้อมูลในเครื่องนี้']];
  openModal(`<h2>${esc(p.name)}</h2><p class="cen sub">${titleOf(p)} · อยู่ด้วยกัน ${daysWith(p)} วัน · ${SPECIES[p.sp].n}${SPECIES[p.sp].cols[p.col].n}</p><div class="list">${rows.map(([k,t,s])=>`<button class="mrow" data-m="${k}"><b>${t}</b><small>${s}</small><span>›</span></button>`).join('')}</div><div class="cen"><button class="btn ghost" data-close>ปิดเมนู</button></div>`);
- MB.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>({letter,arrange:()=>{closeModal();startArrange()},pets:petList,away:awayAsk,guide:()=>guide('coin'),sound:()=>{S.sound=!S.sound;save();menu()},fx:()=>{S.fx=S.fx===false;save();menu()},quality:()=>{S.quality=quality()==='high'?'normal':'high';save();applyQuality();menu()},rename,reset:resetAsk,save:()=>savePanel(),friends:()=>friendsPanel(),games:()=>gamesPanel()})[b.dataset.m]())}
+ MB.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>({letter,arrange:()=>{closeModal();startArrange()},pets:petList,away:awayAsk,guide:()=>guide('coin'),sound:()=>{S.sound=!S.sound;save();menu()},fx:()=>{S.fx=S.fx===false;save();menu()},quality:()=>{S.quality=quality()==='high'?'normal':'high';save();applyQuality();menu()},rename,reset:resetAsk,save:()=>savePanel(),friends:()=>friendsPanel(),games:()=>gamesPanel(),dress:()=>{shopTab='wear';shop()}})[b.dataset.m]())}
 function applyQuality(){R.setPixelRatio(Math.min(devicePixelRatio||1,quality()==='high'?2:1.5));needFit=true;for(const k in portraitCache)delete portraitCache[k];hamKey='';const p=viewPet();if(p)setHam(p);pfKey='';ui();toast('คุณภาพภาพ: '+(quality()==='high'?'สูง':'ปกติ'))}
 function rename(){const p=cur();openModal(`<h2>เปลี่ยนชื่อน้อง</h2><div class="fld"><span>ชื่อใหม่</span><input id="rn" maxlength="14"></div><div class="cen"><button class="btn" id="rnB">บันทึก</button></div>`);$('rn').value=p.name;$('rnB').onclick=()=>{const v=$('rn').value.trim();if(v){p.name=v;save();ui();closeModal();toast('ชื่อใหม่: '+v)}}}
-function resetAsk(){openModal(`<h2>เริ่มใหม่ทั้งหมด?</h2><p class="cen">น้องทุกตัว เหรียญ และของทั้งหมดในเครื่องนี้จะหายไป กู้คืนไม่ได้</p><p class="cen sub">ถ้าเซฟไว้ในบัญชี ข้อมูลในบัญชีจะถูกลบด้วย</p><div class="cen"><button class="btn" id="rsY">ลบและเริ่มใหม่</button> <button class="btn ghost" data-close>ยกเลิก</button></div>`);$('rsY').onclick=async()=>{S=freshState();save();if(typeof cloudPush==='function')await cloudPush(true);if(typeof dropProfile==='function')await dropProfile();location.reload()}}
+function resetAsk(){openModal(`<h2>เริ่มใหม่ทั้งหมด?</h2><p class="cen">น้องทุกตัว เหรียญ และของทั้งหมดในเครื่องนี้จะหายไป กู้คืนไม่ได้</p><p class="cen sub">ถ้าเซฟไว้ในบัญชี ข้อมูลในบัญชีจะถูกลบด้วย</p><div class="cen"><button class="btn" id="rsY">ลบและเริ่มใหม่</button> <button class="btn ghost" data-close>ยกเลิก</button></div>`);$('rsY').onclick=async()=>{S=freshState();save();if(typeof cloudPush==='function'&&CLOUD.ready){for(let i=0;i<100&&CLOUD.busy;i++)await new Promise(r=>setTimeout(r,100));if(!(await cloudPush(true))){toast('ลบข้อมูลในบัญชีไม่สำเร็จ ลองใหม่อีกครั้ง');return}}if(typeof dropProfile==='function')await dropProfile();location.reload()}}
 function petList(){const all=S.pets;
  openModal(`<h2>น้องทั้งหมด</h2><div class="list">${all.map((p,i)=>`<button class="mrow prow ${p.gone?'gone':''}" data-i="${i}" ${p.gone?'disabled':''}><img class="mini-pf" alt="" src="${portraitURL(p)}"><span><b>${esc(p.name)}${i===S.cur?' (ตอนนี้)':''}</b><small>${p.gone?'จากไปแล้ว':SPECIES[p.sp].n+' · '+titleOf(p)+' · '+'♥'.repeat(heartsOf(p))}</small></span><span>${p.gone?'':'›'}</span></button>`).join('')}</div><p class="cen sub">รับน้องเพิ่มได้ที่ร้านค้า แถบน้องใหม่</p>`);
  MB.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{switchPet(+b.dataset.i);closeModal()})}
-function switchPet(i){if(!S.pets[i]||S.pets[i].gone)return;S.cur=i;const p=cur();p.seen=Date.now();syncCage(p);setHam(p);Object.assign(ham,{x:0,z:.3,st:'idle',tm:1,act:null,seenT:0,energy:100});ball.x=.8;ball.z=.3;pfKey='';ui();save();setTimeout(()=>say('มาหาเราแล้ว!'),400)}
+function switchPet(i){if(!S.pets[i]||S.pets[i].gone)return;if(arrangeOn)endArrange();cart=new Set();foodQ={};S.cur=i;const p=cur();p.seen=Date.now();syncCage(p);setHam(p);Object.assign(ham,{x:0,z:.3,st:'idle',tm:1,act:null,seenT:0,energy:100});ball.x=.8;ball.z=.3;pfKey='';ui();save();setTimeout(()=>say('มาหาเราแล้ว!'),400)}
 function guide(tab){const G0=GUIDE[tab];
  openModal(`<div class="tabs">${Object.entries(GUIDE).map(([k,v])=>`<button data-g="${k}" class="${k===tab?'on':''}">${v.t}</button>`).join('')}</div><p class="cen sub">${G0.top}</p><div class="list">${G0.rows.map(r=>`<div class="row g"><div><b>${r[0]}</b><small>${r[1]}</small></div>${r[2]?`<span class="coin">${r[2]}</span>`:'<span></span>'}</div>`).join('')}</div><p class="cen foot">${G0.foot}</p><div class="cen"><button class="btn ghost" data-close>ปิดคู่มือ</button></div>`);
  MB.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>guide(b.dataset.g));S.guideSeen=true}
@@ -262,20 +267,20 @@ function renderArrange(){const p=cur(),ids=Object.keys(p.cage.items).filter(id=>
  $('arDone').onclick=endArrange;
  $('arrange').querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{arrangeSel=arrangeSel===b.dataset.mv?null:b.dataset.mv;renderArrange()});
  $('arrange').querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const it=p.cage.items[b.dataset.rot];it.r=((it.r||0)+Math.PI/4)%(Math.PI*2);syncCage(p);save()});
- $('arrange').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const it=p.cage.items[b.dataset.tg];it.on=!it.on;if(arrangeSel===b.dataset.tg)arrangeSel=null;syncCage(p);save();renderArrange()});
+ $('arrange').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const it=p.cage.items[b.dataset.tg];it.on=!it.on;if(!it.on&&(ham.act===b.dataset.tg||ham.st==='run'&&b.dataset.tg==='wheel'||ham.st==='hide'&&b.dataset.tg==='tunnel')){setSt('idle',1);ham.act=null}if(arrangeSel===b.dataset.tg)arrangeSel=null;syncCage(p);save();renderArrange()});
 }
 function endArrange(){arrangeOn=false;arrangeSel=null;$('arrange').hidden=true;$('bar').hidden=false;save()}
 /* adoption */
-function adoptCard(sp,col,first){
+function adoptCard(sp,col,first,fromPending){
  const s=SPECIES[sp],c=s.cols[col];
  openModal(`<h2>ใบรับเลี้ยง</h2><div class="cert"><img class="cert-pf" alt="" src="${portraitURL({id:'adopt',sp,col})}">
  <p>สัญญาว่าจะให้อาหารและน้ำทุกวัน ลูบหัวบ่อยๆ และเก็บกวาดกรงให้สะอาด ถ้าปล่อยจนหัวใจหมด น้องจะจากไป</p>
  <div class="fld"><span>ชื่อน้อง</span><input id="an" maxlength="14"></div><div class="fld"><span>สายพันธุ์</span><b>${s.n}</b></div><div class="fld"><span>สีขน</span><b>${c.n}</b></div></div>
  <div class="cen"><button class="btn big" id="ab">รับเลี้ยง</button></div>`,null,true);
  $('an').value=first?'ลักกี้':'';$('an').placeholder='ตั้งชื่อให้น้อง';
- $('ab').onclick=()=>{const name=$('an').value.trim()||(first?'ลักกี้':s.n);const p=newPet(name,sp,col);S.pets.push(p);switchPet(S.pets.length-1);closeModal();chime();
+ $('ab').onclick=()=>{const name=$('an').value.trim()||(first?'ลักกี้':s.n);if(fromPending&&S.pending&&S.pending.length)S.pending.shift();const p=newPet(name,sp,col);S.pets.push(p);switchPet(S.pets.length-1);closeModal();chime();
   setTimeout(()=>say('เราชื่อ'+name+'นะ!',3.5),500);save();nextAdoption();if(first&&!S.guideSeen)setTimeout(()=>guide('care'),2500)}}
-function nextAdoption(){if(S.pending&&S.pending.length){const[sp,c]=S.pending.shift();save();adoptCard(sp,c,false)}}
+function nextAdoption(){if(S.pending&&S.pending.length){const[sp,c]=S.pending[0];adoptCard(sp,c,false,true)}}
 function goneCheck(){const g=S.pets.find(p=>p.gone&&!p.goneSeen);if(!g)return false;g.goneSeen=true;save();
  openModal(`<h2>${esc(g.name)} จากไปแล้ว</h2><div class="letter">ไม่ได้กินข้าวกินน้ำมานาน หัวใจก็หมดลง ${esc(g.name)}เลยกลับไปอยู่ร้านสัตว์เลี้ยงหัวมุมถนน\nเหรียญกับของทุกชิ้นยังอยู่ครบนะ</div><div class="cen"><button class="btn" data-close>เข้าใจแล้ว</button></div>`,()=>{if(!pets().length)adoptCard('euro','lucky',false);else if(!cur())switchPet(S.pets.findIndex(p=>!p.gone))},true);return true}
 
@@ -332,7 +337,7 @@ function syncWorld(p,dt){
  if(st==='walk')ta=Math.atan2(ham.tx-ham.x,ham.tz-ham.z);else if(st==='eat')ta=Math.atan2(W.bowlPos.x-ham.x,W.bowlPos.z-ham.z);else if(st==='drink')ta=Math.atan2(W.bottlePos.x-ham.x,W.bottlePos.z-ham.z);
  else if(st==='look'||st==='nibble'||st==='stretch'||st==='wave'||st==='beg'||st==='happy'||st==='yawn'||ham.stand>0)ta=Math.atan2(cam.position.x-ham.x,cam.position.z-ham.z);else if(st==='run')ta=(p.cage.items.wheel.r||0)+Math.PI/2;
  const dA=Math.atan2(Math.sin(ta-ham.ang),Math.cos(ta-ham.ang));ham.ang+=dA*Math.min(1,dt*(st==='run'?30:8));H.g.rotation.y=ham.ang;
- if(st==='run'){const w=spot(p,'wheel');H.g.position.set(w.x,FY+.22,w.z)}
+ if(st==='run'){const w=spot(p,'wheel');if(w)H.g.position.set(w.x,FY+.22,w.z)}
  else if(st==='swing'&&W.swingSeat){const v=W.swingSeat.getWorldPosition(new T.Vector3());W.cage.worldToLocal(v);H.g.position.set(v.x,v.y+.03,v.z);H.g.rotation.x=W.swing.rotation.x;ham.ang=(p.cage.items.swing.r||0);H.g.rotation.y=ham.ang}
  else if(st==='cross'){const it=p.cage.items.bridge,k=clamp(1-ham.tm/2.6,0,1),r=it.r||0,c=itemWorld(it),lx=-1.2+2.4*k,q=lx/1.45,y=Math.abs(q)>.6?0:(.05+.22*Math.sin((q+.6)/1.2*Math.PI))*1.45+.03;H.g.position.set(c.x+Math.cos(r)*lx,FY+Math.max(0,y),c.z-Math.sin(r)*lx);ham.ang=r+Math.PI/2;H.g.rotation.y=ham.ang}
  else H.g.position.set(ham.x,FY,ham.z);
@@ -354,7 +359,7 @@ function overlay(dt){
  const p=viewPet();if(!p||!W.ham)return;
  const head=new T.Vector3();W.ham.hd.getWorldPosition(head);
  let anchor=head.clone().add(new T.Vector3(0,.5,0));
- if(ham.st==='sleep'&&ham.act==='house'){const h=spot(p,ham.den||'house')||hamPos();anchor=h.add(new T.Vector3(0,1.25,0))}else if(ham.st==='hide'){const h=spot(p,'tunnel');anchor=h.add(new T.Vector3(0,.8,0))}
+ if(ham.st==='sleep'&&ham.act==='house'){const h=spot(p,ham.den||'house')||hamPos();anchor=h.add(new T.Vector3(0,1.25,0))}else if(ham.st==='hide'){const h=spot(p,'tunnel')||hamPos();anchor=h.add(new T.Vector3(0,.8,0))}
  const a=proj(anchor.x,anchor.y,anchor.z);
  if(ham.st==='sleep'){ctx.setTransform(k,0,0,k,a.x*dpr,a.y*dpr);ctx.fillStyle='#6b4a33';ctx.font='700 22px Mali, sans-serif';const t=performance.now()/600;for(let i=0;i<3;i++){const f=(t+i/3)%1;ctx.globalAlpha=1-f;ctx.fillText('z',10+f*20+i*4,-f*30)}ctx.globalAlpha=1}
  if(p.sulk===1&&ham.sayT<=0){ctx.setTransform(k,0,0,k,a.x*dpr,a.y*dpr);ctx.font='700 26px Mali, sans-serif';ctx.fillStyle='#d8473a';ctx.fillText('ฮึ่ม',14,-4)}
@@ -372,6 +377,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
  const p=cur();
  if(MG){simulate(MG.p,dt/3600,true);mgTick(dt);if(MG)syncWorld(MG.p,dt);saveT+=dt;if(saveT>5){saveT=0;save()}}
  else if(VISIT){if(!S.away)for(const q of S.pets)simulate(q,dt/3600,false);updHam(VISIT.p,dt);updBall(dt);visitTick(dt);saveT+=dt;if(saveT>5){saveT=0;save();ui()}syncWorld(VISIT.p,dt)}
+ else if(!p&&!S.away&&MD.hidden&&S.pets.some(q=>q.gone&&!q.goneSeen))goneCheck();
  else if(p&&!S.away){
   simulate(p,dt/3600,true);updHam(p,dt);updBall(dt);
   slow+=dt;if(slow>1){for(const q of S.pets)if(q!==p)simulate(q,slow/3600,false);slow=0;if(p.gone){goneCheck()}}
@@ -394,8 +400,9 @@ function start(){
   const p=cur();if(p){syncCage(p);setHam(p);p.seen=Date.now();today(p)}else buildCage(0,'def');
   if(!goneCheck()){if(!p)adoptCard('euro','lucky',false);else if(h>.2)setTimeout(()=>{say(p.sulk?'หายไปไหนมา! งอนแล้วนะ':'กลับมาแล้ว! คิดถึงจัง',3.5)},700)}}
  if(away)showAway();
- if(!cur()){W.ham=makeHam('euro','lucky');W.cage.add(W.ham.g)}
+ else if(cur()&&MD.hidden&&S.pending&&S.pending.length)setTimeout(nextAdoption,800);
+ if(!cur()){W.ham=makeHam('euro','lucky');W.ham.g.position.set(0,FY,.3);pose(W.ham,'idle',{t:1,scale:1.4});W.cage.add(W.ham.g)}
  ui();save();requestAnimationFrame(frame);
 }
-addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save);
+addEventListener('visibilitychange',()=>{if(document.hidden){save();return}if(!S.pets.length)return;const h=catchUp();last=performance.now();if(!cur()||cur().gone){if(!goneCheck()&&!cur()&&MD.hidden)adoptCard('euro','lucky',false)}else if(h>.2&&!MG&&!VISIT)say(cur().sulk?'หายไปไหนมา! งอนแล้วนะ':'กลับมาแล้ว! คิดถึงจัง',3);save();ui()});addEventListener('pagehide',save);
 start();
