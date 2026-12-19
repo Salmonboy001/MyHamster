@@ -100,6 +100,6 @@ function renderFrame(){
  const night=phase==='night',dim=night||phase==='dusk',u=FX.finM.uniforms;
  u.tSharp.value=FX.rt.texture;u.tBlur.value=FX.b.texture;u.tGlow.value=tmp.texture;u.focus.value=FX.focus;
  u.band.value=.12+(1.35-CAM.zoom)*.1;u.tilt.value=quality()==='high'?1:.75;
- u.thresh.value=night?.7:dim?.74:.9;u.bloom.value=night?1:dim?.7:.28;u.vig.value=night?.45:.3;
+ u.thresh.value=night?.7:dim?.84:.9;u.bloom.value=night?1:dim?.35:.28;u.vig.value=night?.45:.3;
  fxPass(FX.finM,null);
 }
